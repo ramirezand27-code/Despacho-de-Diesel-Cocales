@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Registro de Despacho Diésel · cbc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --ink:#141414;
+  --ink-2:#4a4a4a;
+  --line:#d8d5cf;
+  --paper:#f2f0eb;
+  --card:#ffffff;
+  --acento:#00843D;
+  --acento-2:#006B31;
+  --rojo:#E1251B;
+  --verde:#1f7a4d;
+  --ok:#1f7a4d;
+  --ambar:#b8860b;
+  --radius:6px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  font-size:15px;
+  line-height:1.45;
+  padding-bottom:90px;
+}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+
+/* ---------- Encabezado ---------- */
+header{
+  background:var(--ink);
+  color:#fff;
+  padding:16px 0 14px;
+  border-bottom:4px solid var(--acento);
+}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.marca{display:flex;align-items:center;gap:11px}
+.logo{width:34px;height:34px;flex:none}
+.titulo{
+  font-family:'Barlow Condensed',sans-serif;
+  font-weight:700;font-size:22px;line-height:1;
+  letter-spacing:.02em;text-transform:uppercase;
+}
+.subtitulo{font-size:11px;color:#9c9c9c;letter-spacing:.09em;text-transform:uppercase;margin-top:3px}
+.contador{
+  font-family:'Roboto Mono',monospace;text-align:right;font-size:11px;color:#9c9c9c;
+  letter-spacing:.05em;text-transform:uppercase;
+}
+.contador b{display:block;font-size:26px;color:#fff;font-weight:500;line-height:1.1}
+
+/* ---------- Pestañas ---------- */
+nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+nav .wrap{display:flex;gap:0}
+nav button{
+  flex:1;background:none;border:none;padding:13px 4px 11px;cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:600;
+  letter-spacing:.05em;text-transform:uppercase;color:#8a8a8a;
+  border-bottom:3px solid transparent;transition:.15s;
+}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acento)}
+nav button:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}
+
+section[hidden]{display:none}
+
+/* ---------- Bloques ---------- */
+.bloque{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;margin-top:14px;
+}
+.bloque h2{
+  font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;margin:0 0 3px;
+}
+.bloque h2 .num{color:var(--acento);margin-right:7px;font-family:'Roboto Mono',monospace;font-size:12px}
+.ayuda{font-size:12px;color:var(--ink-2);margin:0 0 13px}
+
+.grid{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.col-full{grid-column:1/-1}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+
+label{display:block;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);margin-bottom:5px}
+label .req{color:var(--rojo)}
+input,select,textarea{
+  width:100%;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--ink);
+  background:#fbfaf8;border:1px solid var(--line);border-radius:var(--radius);
+}
+input[type="number"]{font-family:'Roboto Mono',monospace}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);background:#fff}
+input.error,canvas.error{border-color:var(--rojo);background:#fdf3f2}
+
+/* ---------- Firmas ---------- */
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:14px}
+.calc>div{background:#fff;padding:11px 8px;text-align:center}
+.calc .k{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}
+.calc .v{font-family:'Roboto Mono',monospace;font-size:19px;font-weight:600;margin-top:2px}
+.calc .v.destaca{color:var(--rojo)}
+.calc .v.ok{color:#1f7a4d}
+@media(max-width:560px){.calc{grid-template-columns:1fr 1fr}}
+.nota-calc{font-size:12.5px;font-weight:600;margin:10px 0 0;padding:10px 12px;border-radius:5px}
+.nota-calc.ok{background:#E8F4EE;color:#1f7a4d}
+.nota-calc.alerta{background:#FDF3E0;color:#9a650f}
+.nota-calc.mal{background:#FDF0EF;color:#b3271c}
+.nota-calc[hidden]{display:none}
+#cajaOtra[hidden],#cajaMotivo[hidden]{display:none}
+
+.firma{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.firma:first-of-type{border-top:none;padding-top:0;margin-top:0}
+.firma-cab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.firma-rol{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.limpiar{background:none;border:none;color:var(--acento);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;padding:4px 0}
+canvas{
+  width:100%;height:130px;display:block;background:#fff;
+  border:1px solid var(--line);border-radius:var(--radius);touch-action:none;cursor:crosshair;
+}
+.pie-firma{display:flex;align-items:center;gap:7px;font-size:11px;color:#9a9a9a;margin-top:5px;letter-spacing:.05em;text-transform:uppercase}
+.pie-firma .punto{width:7px;height:7px;border-radius:50%;background:var(--line);flex:none}
+.firma.lista .punto{background:var(--verde)}
+.firma.lista .estado{color:var(--verde)}
+
+/* ---------- Barra inferior ---------- */
+.barra{
+  position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);
+  padding:11px 14px;padding-bottom:calc(11px + env(safe-area-inset-bottom));z-index:30;
+}
+.barra .wrap{display:flex;gap:9px;padding:0}
+.btn{
+  flex:1;padding:14px 12px;border:none;border-radius:var(--radius);cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;transition:.15s;
+}
+.btn-acento{background:var(--acento);color:#fff}
+.btn-acento:active{background:var(--acento-2)}
+.btn-linea{background:#fff;color:var(--ink);border:1px solid var(--line);flex:0 0 auto;padding:14px 18px}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---------- Historial ---------- */
+.filtros{display:flex;gap:9px;align-items:flex-end;margin-top:14px;flex-wrap:wrap}
+.filtros>div{flex:1;min-width:140px}
+.fuente{display:flex;gap:0;margin-top:14px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#fff}
+.fuente button{flex:1;background:none;border:none;padding:11px 8px;cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:600;
+  letter-spacing:.05em;text-transform:uppercase;color:#8a8a8a;transition:.15s}
+.fuente button[aria-pressed="true"]{background:var(--acento);color:#fff}
+.cargando{text-align:center;padding:30px 20px;color:#9a9a9a;font-size:13px}
+.registro{
+  background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acento);
+  border-radius:var(--radius);padding:13px 14px;margin-top:10px;
+}
+.registro-cab{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.registro-id{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;letter-spacing:.03em}
+.registro-hora{font-family:'Roboto Mono',monospace;font-size:11px;color:#9a9a9a}
+.registro-datos{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:9px;margin-top:10px;
+}
+.dato .k{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}
+.dato .v{font-family:'Roboto Mono',monospace;font-size:14px;font-weight:500;margin-top:1px}
+.registro-pie{display:flex;gap:8px;margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}
+.mini{
+  background:none;border:1px solid var(--line);border-radius:4px;padding:6px 11px;cursor:pointer;
+  font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);
+}
+.mini.peligro{color:var(--rojo);border-color:#f0c9c6}
+table.uni{width:100%;border-collapse:collapse;margin-top:12px;background:#fff;
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:13px}
+table.uni th{background:var(--ink);color:#fff;font-size:9.5px;letter-spacing:.07em;
+  text-transform:uppercase;padding:9px 8px;text-align:left;font-weight:600}
+table.uni td{padding:8px;border-top:1px solid var(--line);vertical-align:middle}
+table.uni td.num{font-family:'Roboto Mono',monospace;text-align:right}
+table.uni tr:nth-child(even) td{background:#faf9f7}
+table.uni input.meta{width:76px;padding:6px 7px;font-size:13px;text-align:right;
+  font-family:'Roboto Mono',monospace;border:1px solid var(--line);border-radius:4px;background:#fff}
+table.uni input.meta:focus{outline:none;border-color:var(--ink)}
+.et-tipo{display:inline-block;padding:2px 7px;border-radius:3px;font-size:9.5px;
+  font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.et-tipo.propia{background:#EDF1FA;color:#2E5AAC}
+.et-tipo.rentada{background:#FDF3E0;color:#9a650f}
+.wrap-tabla{overflow-x:auto}
+.vacio{text-align:center;padding:44px 20px;color:#9a9a9a;font-size:14px}
+.vacio .icono{font-size:30px;opacity:.35;margin-bottom:8px}
+
+.totales{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:14px;
+}
+.total{background:#fff;padding:12px 10px;text-align:center}
+.total .k{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}
+.total .v{font-family:'Barlow Condensed',sans-serif;font-size:25px;font-weight:700;line-height:1.1;margin-top:2px}
+
+/* ---------- Avisos ---------- */
+.aviso{
+  position:fixed;left:50%;transform:translateX(-50%) translateY(-90px);
+  top:14px;z-index:60;background:var(--ink);color:#fff;padding:12px 20px;border-radius:var(--radius);
+  font-size:14px;font-weight:500;box-shadow:0 8px 26px rgba(0,0,0,.28);transition:transform .28s;
+  max-width:92vw;text-align:center;
+}
+.aviso.ver{transform:translateX(-50%) translateY(0)}
+.aviso.ok{background:var(--verde)}
+.aviso.mal{background:var(--rojo)}
+
+.nota{font-size:12px;color:var(--ink-2);background:#fff;border:1px solid var(--line);
+  border-left:3px solid var(--ambar);border-radius:var(--radius);padding:11px 13px;margin-top:14px}
+
+@media print{body{background:#fff}nav,.barra,header{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="marca">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <g fill="#fff">
+          <path d="M20 5 L23.5 14 L20 18 L16.5 14 Z"/>
+          <path d="M35 20 L26 23.5 L22 20 L26 16.5 Z"/>
+          <path d="M20 35 L16.5 26 L20 22 L23.5 26 Z"/>
+          <path d="M5 20 L14 16.5 L18 20 L14 23.5 Z"/>
+        </g>
+      </svg>
+      <div>
+        <div class="titulo">Despacho Diésel</div>
+        <div class="subtitulo">Agencia Cocales · Bodega</div>
+      </div>
+    </div>
+    <div class="contador">
+      <b id="galonesHoy">0</b>
+      galones hoy
+    </div>
+  </div>
+</header>
+
+<nav class="wrap-nav">
+  <div class="wrap">
+    <button id="tabForm" aria-selected="true" onclick="verPestana('form')">Nuevo despacho</button>
+    <button id="tabHist" aria-selected="false" onclick="verPestana('hist')">Historial</button>
+    <button id="tabUni" aria-selected="false" onclick="verPestana('uni')">Unidades</button>
+    <button id="tabBomba" aria-selected="false" onclick="verPestana('bomba')">Cierre de turno</button>
+  </div>
+</nav>
+
+<!-- ============ FORMULARIO ============ -->
+<section id="secForm" class="wrap">
+
+  <div class="bloque">
+    <h2><span class="num">01</span>Datos del vehículo</h2>
+    <p class="ayuda">Encabezado de la boleta. Se guarda tal como se escribe.</p>
+    <div class="grid">
+      <div>
+        <label for="fecha">Fecha <span class="req">*</span></label>
+        <input type="date" id="fecha">
+      </div>
+      <div>
+        <label for="hora">Hora <span class="req">*</span></label>
+        <input type="time" id="hora">
+      </div>
+      <div>
+        <label for="vehiculo">Unidad <span class="req">*</span></label>
+        <select id="vehiculo" onchange="alSeleccionarUnidad()">
+          <option value="">Seleccione…</option>
+        </select>
+      </div>
+      <div>
+        <label for="combustible">Combustible</label>
+        <select id="combustible">
+          <option>Diésel</option>
+          <option>Gas propano</option>
+        </select>
+      </div>
+      <div class="col-full" id="cajaOtra" hidden>
+        <label for="vehiculoOtra">Escriba el ID de la unidad <span class="req">*</span></label>
+        <input type="text" id="vehiculoOtra" placeholder="Ej. C-4521" autocomplete="off"
+               oninput="calcularAutorizacion()">
+      </div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">02</span>Despacho y rendimiento</h2>
+    <p class="ayuda">Al escribir el kilometraje actual, el sistema calcula los galones que le corresponden a la unidad según su meta.</p>
+    <div class="grid">
+      <div>
+        <label for="kmAnterior">Kilometraje anterior
+          <button type="button" class="limpiar" style="float:right" onclick="corregirKmAnterior()">Corregir</button>
+        </label>
+        <input type="number" id="kmAnterior" step="1" min="0" placeholder="Se llena solo" inputmode="numeric"
+               readonly oninput="calcularAutorizacion()" style="background:#f2f0eb">
+        <p class="ayuda" id="origenKm" style="margin:5px 0 0;font-size:11.5px">Elija la unidad para traer su último kilometraje.</p>
+      </div>
+      <div>
+        <label for="km">Kilometraje actual <span class="req">*</span></label>
+        <input type="number" id="km" step="1" min="0" placeholder="0" inputmode="numeric"
+               oninput="calcularAutorizacion()">
+      </div>
+    </div>
+
+    <div class="calc">
+      <div><div class="k">Km recorridos</div><div class="v" id="cKm">0</div></div>
+      <div><div class="k">Meta km/gal</div><div class="v" id="cMeta">—</div></div>
+      <div><div class="k">Galones autorizados</div><div class="v" id="cAut">0.00</div></div>
+      <div><div class="k">Rendimiento del tramo</div><div class="v" id="cRend">—</div></div>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
+      <div>
+        <label for="galones">Galones a despachar <span class="req">*</span></label>
+        <input type="number" id="galones" step="0.01" min="0" placeholder="0.00" inputmode="decimal"
+               oninput="calcularAutorizacion()">
+      </div>
+      <div>
+        <label for="cEstado">Estado</label>
+        <input type="text" id="cEstado" readonly value="—"
+               style="background:#f2f0eb;font-weight:600">
+      </div>
+      <div class="col-full" id="cajaMotivo" hidden>
+        <label for="motivoExc">Motivo por el que excede lo autorizado <span class="req">*</span></label>
+        <input type="text" id="motivoExc" placeholder="Ej. ruta extraordinaria, unidad en revisión mecánica"
+               autocomplete="off">
+      </div>
+    </div>
+    <p class="nota-calc" id="cNota" hidden></p>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">03</span>Autorización</h2>
+    <div class="grid">
+      <div class="col-full">
+        <label for="autorizado">Autorizado por</label>
+        <input type="text" id="autorizado" placeholder="Nombre de quien autoriza" autocomplete="off">
+      </div>
+      <div class="col-full">
+        <label for="obs">Observaciones</label>
+        <textarea id="obs" rows="2" placeholder="Opcional"></textarea>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HISTORIAL ============ -->
+<section id="secHist" class="wrap" hidden>
+  <div class="fuente">
+    <button id="btnLocal" aria-pressed="true" onclick="cambiarFuente('local')">Este dispositivo</button>
+    <button id="btnNube" aria-pressed="false" onclick="cambiarFuente('nube')">Todos los dispositivos</button>
+  </div>
+  <div class="filtros">
+    <div>
+      <label for="fDesde">Desde</label>
+      <input type="date" id="fDesde" onchange="pintarHistorial()">
+    </div>
+    <div>
+      <label for="fHasta">Hasta</label>
+      <input type="date" id="fHasta" onchange="pintarHistorial()">
+    </div>
+    <div>
+      <label for="fBusca">Buscar unidad</label>
+      <input type="text" id="fBusca" placeholder="Ej. C-4521" oninput="pintarHistorial()">
+    </div>
+  </div>
+
+  <div class="totales">
+    <div class="total"><div class="k">Despachos</div><div class="v" id="tDesp">0</div></div>
+    <div class="total"><div class="k">Galones</div><div class="v" id="tGal">0</div></div>
+    <div class="total"><div class="k">Vehículos</div><div class="v" id="tVeh">0</div></div>
+  </div>
+
+  <div id="lista"></div>
+
+  <div class="nota">
+    <b>Respaldo:</b> guarde el archivo de respaldo (.json) en su carpeta de nube. Ese archivo conserva también las firmas y se puede volver a cargar en cualquier equipo o navegador.
+  </div>
+</section>
+
+<!-- ============ BOMBA DEL DÍA ============ -->
+<section id="secBomba" class="wrap" hidden>
+  <div class="bloque">
+    <h2><span class="num">01</span>Lectura del reloj de la bomba</h2>
+    <p class="ayuda">Una sola lectura por día: al abrir y al cerrar. No se pide en cada despacho.</p>
+    <div class="grid">
+      <div class="col-full">
+        <label for="bFecha">Día</label>
+        <input type="date" id="bFecha" onchange="cargarBombaDia()">
+      </div>
+      <div>
+        <label for="bIni">Lectura al inicio del día</label>
+        <input type="number" id="bIni" step="0.01" min="0" placeholder="0.00" inputmode="decimal">
+      </div>
+      <div>
+        <label for="bFin">Lectura al final del día</label>
+        <input type="number" id="bFin" step="0.01" min="0" placeholder="0.00" inputmode="decimal">
+      </div>
+      <div class="col-full">
+        <label for="bGal">Galones según bomba</label>
+        <input type="text" id="bGal" readonly value="0.00"
+               style="background:#f2f0eb;font-family:'Roboto Mono',monospace">
+      </div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">02</span>Cuadre del día</h2>
+    <p class="ayuda">Compara lo que marcó la bomba contra la suma de los despachos registrados ese día.</p>
+    <div class="calc">
+      <div><div class="k">Según bomba</div><div class="v" id="qBomba">0.00</div></div>
+      <div><div class="k">Despachos del día</div><div class="v" id="qDesp">0</div></div>
+      <div><div class="k">Galones despachados</div><div class="v" id="qGal">0.00</div></div>
+      <div><div class="k">Diferencia</div><div class="v" id="qDif">0.00</div></div>
+    </div>
+    <p class="nota-calc" id="qNota" hidden></p>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">03</span>Responsable del turno</h2>
+    <p class="ayuda">Una sola firma al terminar el turno. Cubre todos los despachos de ese día.</p>
+    <div class="firma" id="fTurno" style="margin-top:0;border-top:none;padding-top:0">
+      <div class="firma-cab">
+        <span class="firma-rol">Quien despachó</span>
+        <button class="limpiar" type="button" onclick="limpiarFirma('turno')">Borrar</button>
+      </div>
+      <label for="nTurno" style="margin-top:2px">Nombre <span class="req">*</span></label>
+      <input type="text" id="nTurno" placeholder="Nombre del responsable" autocomplete="off" style="margin-bottom:8px">
+      <canvas id="cTurno"></canvas>
+      <div class="pie-firma"><span class="punto"></span><span class="estado">Sin firmar</span></div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">04</span>Turnos cerrados</h2>
+    <div class="wrap-tabla" id="tablaBomba"></div>
+  </div>
+
+  <div class="nota">
+    <b>Tome en cuenta:</b> el cierre del turno se guarda en este equipo. Los despachos sí vienen
+    de todos los dispositivos, así que el cuadre sale completo mientras el cierre se haga
+    siempre desde la misma máquina.
+  </div>
+</section>
+
+<!-- ============ UNIDADES ============ -->
+<section id="secUni" class="wrap" hidden>
+  <div class="filtros">
+    <div>
+      <label for="uDesde">Desde</label>
+      <input type="date" id="uDesde" onchange="pintarUnidades()">
+    </div>
+    <div>
+      <label for="uHasta">Hasta</label>
+      <input type="date" id="uHasta" onchange="pintarUnidades()">
+    </div>
+    <div>
+      <label for="uFiltro">Mostrar</label>
+      <select id="uFiltro" onchange="pintarUnidades()">
+        <option value="activas">Con despachos en el período</option>
+        <option value="bajo">Solo las que no alcanzan su meta</option>
+        <option value="sinmeta">Solo las que no tienen meta</option>
+        <option value="todas">Toda la flota</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="totales">
+    <div class="total"><div class="k">Unidades</div><div class="v" id="uTot">0</div></div>
+    <div class="total"><div class="k">Bajo meta</div><div class="v" id="uBajo">0</div></div>
+    <div class="total"><div class="k">Galones de más</div><div class="v" id="uExc">0</div></div>
+  </div>
+
+  <div class="wrap-tabla" id="tablaUni"></div>
+
+  <div class="nota">
+    <b>La meta se puede editar.</b> Escriba el valor en la columna Meta y se guarda solo en este equipo.
+    Las unidades rentadas llegan sin meta: defínala antes de que el control pueda evaluarlas.
+    La columna Rendimiento usa los kilómetros y galones de los despachos del período.
+  </div>
+</section>
+
+<div class="barra">
+  <div class="wrap">
+    <button class="btn btn-acento" id="btnPrincipal" onclick="guardar()">Guardar despacho</button>
+    <button class="btn btn-linea" onclick="menu()">···</button>
+  </div>
+</div>
+
+<div class="aviso" id="aviso"></div>
+
+<script>
+/* ================= Almacenamiento ================= */
+const CLAVE='cbc_despacho_diesel_v1';
+let registros=[];
+const memoria={};
+
+function leerCrudo(){
+  try{const v=localStorage.getItem(CLAVE);return v;}catch(e){return memoria[CLAVE]||null;}
+}
+function escribirCrudo(v){
+  try{localStorage.setItem(CLAVE,v);}catch(e){memoria[CLAVE]=v;}
+}
+function cargar(){
+  const v=leerCrudo();
+  registros=v?JSON.parse(v):[];
+}
+function persistir(){
+  try{escribirCrudo(JSON.stringify(registros));}
+  catch(e){aviso('No se pudo guardar. Exporte un respaldo y libere espacio.','mal');}
+}
+
+/* ================= Utilidades ================= */
+function $(id){return document.getElementById(id);}
+function aviso(txt,tipo){
+  const a=$('aviso');a.textContent=txt;a.className='aviso ver '+(tipo||'');
+  clearTimeout(a._t);a._t=setTimeout(()=>a.className='aviso '+(tipo||''),3200);
+}
+function hoyISO(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function horaAhora(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function num(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+function fmt(n,d){return n.toLocaleString('es-GT',{minimumFractionDigits:d,maximumFractionDigits:d});}
+
+/* ================= Firmas ================= */
+const firmas={};
+function iniciarFirma(clave,idCanvas,idCaja){
+  const c=$(idCanvas),ctx=c.getContext('2d');
+  const est={canvas:c,ctx:ctx,pintada:false,caja:$(idCaja),trazos:[]};
+  function ajustar(){
+    const guardado=est.pintada?c.toDataURL():null;
+    const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+    c.width=r.width*dpr;c.height=r.height*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#141414';
+    if(guardado){const img=new Image();img.onload=()=>ctx.drawImage(img,0,0,r.width,r.height);img.src=guardado;}
+  }
+  est.ajustar=ajustar;
+  setTimeout(ajustar,60);
+  window.addEventListener('resize',()=>setTimeout(ajustar,60));
+
+  let pintando=false;
+  function pos(e){
+    const r=c.getBoundingClientRect();
+    const p=e.touches?e.touches[0]:e;
+    return{x:p.clientX-r.left,y:p.clientY-r.top};
+  }
+  function inicio(e){e.preventDefault();pintando=true;const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);}
+  function mover(e){
+    if(!pintando)return;e.preventDefault();
+    const p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke();
+    if(!est.pintada){est.pintada=true;est.caja.classList.add('lista');est.caja.querySelector('.estado').textContent='Firmado';c.classList.remove('error');}
+  }
+  function fin(e){if(pintando){pintando=false;}}
+  c.addEventListener('mousedown',inicio);c.addEventListener('mousemove',mover);
+  window.addEventListener('mouseup',fin);
+  c.addEventListener('touchstart',inicio,{passive:false});
+  c.addEventListener('touchmove',mover,{passive:false});
+  c.addEventListener('touchend',fin);
+  firmas[clave]=est;
+}
+function limpiarFirma(clave){
+  const e=firmas[clave];
+  e.ctx.clearRect(0,0,e.canvas.width,e.canvas.height);
+  e.pintada=false;e.caja.classList.remove('lista');
+  e.caja.querySelector('.estado').textContent='Sin firmar';
+}
+function dataFirma(clave){
+  const e=firmas[clave];
+  if(!e.pintada)return '';
+  // Reduce el peso: se exporta a 420px de ancho
+  const tmp=document.createElement('canvas');
+  const escala=420/e.canvas.width;
+  tmp.width=420;tmp.height=Math.round(e.canvas.height*escala);
+  const t=tmp.getContext('2d');
+  t.fillStyle='#fff';t.fillRect(0,0,tmp.width,tmp.height);
+  t.drawImage(e.canvas,0,0,tmp.width,tmp.height);
+  return tmp.toDataURL('image/jpeg',0.6);
+}
+
+/* ================= Pestañas ================= */
+function verPestana(cual){
+  ['form','hist','uni','bomba'].forEach(t=>{
+    $('sec'+t.charAt(0).toUpperCase()+t.slice(1)).hidden = cual!==t;
+    $('tab'+t.charAt(0).toUpperCase()+t.slice(1)).setAttribute('aria-selected',cual===t);
+  });
+  const b=$('btnPrincipal');
+  if(cual==='form'){ b.textContent='Guardar despacho'; b.onclick=guardar; }
+  else if(cual==='hist'){ b.textContent='Exportar a Excel'; b.onclick=exportarExcel; }
+  else if(cual==='uni'){ b.textContent='Exportar unidades'; b.onclick=exportarUnidades; }
+  else { b.textContent='Cerrar y firmar el turno'; b.onclick=guardarBombaDia; }
+  if(cual==='hist')pintarHistorial();
+  if(cual==='uni')pintarUnidades();
+  if(cual==='bomba'){
+    // el lienzo se mide mal mientras la pestaña está oculta: hay que re-medirlo al mostrarla
+    setTimeout(()=>{ if(firmas.turno&&firmas.turno.ajustar) firmas.turno.ajustar(); cargarBombaDia(); },60);
+  }
+  window.scrollTo(0,0);
+}
+
+/* ================= Guardar ================= */
+function guardar(){
+  const obligatorios=[['fecha','Fecha'],['hora','Hora'],['vehiculo','Unidad'],
+    ['galones','Galones'],['kmAnterior','Kilometraje anterior'],['km','Kilometraje actual']];
+  let falta=null;
+  obligatorios.forEach(([id,nom])=>{
+    const el=$(id);
+    if(!el.value.trim()){el.classList.add('error');if(!falta)falta=[el,nom];}
+    else el.classList.remove('error');
+  });
+  if($('vehiculo').value==='OTRA'&&!$('vehiculoOtra').value.trim()){
+    $('vehiculoOtra').classList.add('error');
+    if(!falta)falta=[$('vehiculoOtra'),'ID de la unidad'];
+  }
+  if(falta){falta[0].scrollIntoView({block:'center',behavior:'smooth'});aviso('Falta completar: '+falta[1],'mal');return;}
+
+  const a=autorizacion();
+  if(a.estado==='km-malo'){
+    $('km').classList.add('error');
+    $('km').scrollIntoView({block:'center',behavior:'smooth'});
+    aviso('El kilometraje actual debe ser mayor que el anterior','mal');return;
+  }
+  if(a.estado==='excede'&&!$('motivoExc').value.trim()){
+    $('motivoExc').classList.add('error');
+    $('motivoExc').scrollIntoView({block:'center',behavior:'smooth'});
+    aviso('Escriba el motivo: el despacho excede lo autorizado','mal');return;
+  }
+
+
+  const r={
+    id:Date.now(),
+    fecha:$('fecha').value,hora:$('hora').value,
+    ruta:'',vehiculo:a.id,
+    combustible:$('combustible').value,
+    piloto:'',
+    galones:num($('galones').value),km:num($('km').value),
+    kmAnterior:a.kmA,kmRecorridos:a.rec,meta:a.meta,
+    galAutorizados:Math.round(a.aut*100)/100,
+    excedente:Math.round(a.exc*100)/100,
+    rendTramo:Math.round(a.rend*100)/100,
+    estadoAut:a.estado,motivoExc:$('motivoExc').value.trim(),
+    nRecibe:'',nDespacha:'',nCos:'',
+    autorizado:$('autorizado').value.trim(),obs:$('obs').value.trim(),
+    firmaRecibe:'',firmaDespacha:'',firmaCos:''
+  };
+  registros.push(r);persistir();
+  limpiarFormulario();
+  actualizarContador();
+calcularAutorizacion();
+  aviso('Despacho guardado · '+r.vehiculo+' · '+fmt(r.galones,2)+' gal','ok');
+  enviarASheets(r);
+}
+
+const SHEETS_URL='https://script.google.com/macros/s/AKfycbxyjcwkGFrSeoMjYxZY0WHfqW5WMsKkJbu-_gPpvWGqq4j3gSBu_9mgMzjVHIba5Pab/exec';
+
+function enviarASheets(r){
+  // Enviamos sin firmas (imágenes muy pesadas) — en Sheets queda "Firmado"
+  fetch(SHEETS_URL,{method:'POST',body:JSON.stringify(r)})
+    .then(res=>res.json())
+    .then(data=>{
+      if(data.ok) aviso('✓ Sincronizado con Google Sheets','ok');
+      else console.warn('Sheets error:',data.error);
+    })
+    .catch(()=>{
+      // Sin internet: queda guardado local, se reintenta al exportar
+      console.warn('Sin conexión — registro guardado solo localmente');
+    });
+}
+
+// Al exportar Excel, reintenta subir los registros locales que no llegaron a Sheets
+function sincronizarPendientes(){
+  if(!registros.length)return;
+  let enviados=0;
+  registros.forEach(r=>{
+    fetch(SHEETS_URL,{method:'POST',body:JSON.stringify(r)})
+      .then(res=>res.json())
+      .then(d=>{if(d.ok)enviados++;})
+      .catch(()=>{});
+  });
+  setTimeout(()=>{if(enviados>0)aviso(enviados+' registros sincronizados con Sheets','ok');},3000);
+}
+
+function limpiarFormulario(){
+  ['galones','km','kmAnterior','vehiculoOtra','motivoExc','obs']
+    .forEach(id=>{$(id).value='';$(id).classList.remove('error');});
+  $('vehiculo').value='';$('vehiculo').classList.remove('error');
+  $('cajaOtra').hidden=true;$('cajaMotivo').hidden=true;
+  calcularAutorizacion();
+  $('hora').value=horaAhora();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ================= Flota y autorización por rendimiento ================= */
+// Tolerancia sobre los galones autorizados antes de marcar el despacho como excedido
+const TOLERANCIA = 0.10;
+
+const FLOTA=[{"id": "224", "placa": "C223BTX", "tipo": "PROPIA", "linea": "HINO", "seg": "AUTOVENTA", "prov": "", "meta": 10.5}, {"id": "221", "placa": "C609BQZ", "tipo": "PROPIA", "linea": "HINO", "seg": "AUTOVENTA", "prov": "", "meta": 10.0}, {"id": "405", "placa": "C808BQF", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "402", "placa": "C308BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "403", "placa": "C317BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 9.5}, {"id": "404", "placa": "C310BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 10.0}, {"id": "294", "placa": "C415BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 20.0}, {"id": "295", "placa": "C416BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 20.0}, {"id": "310", "placa": "C666BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 13.0}, {"id": "311", "placa": "C667BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 12.5}, {"id": "312", "placa": "C668BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "313", "placa": "C669BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 12.5}, {"id": "314", "placa": "C670BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 12.6}, {"id": "315", "placa": "C671BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 13.0}, {"id": "316", "placa": "C617BYW", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "368", "placa": "C245BNS", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 10.0}, {"id": "369", "placa": "C695BNT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 10.0}, {"id": "371", "placa": "C545BPN", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 15.0}, {"id": "375", "placa": "C844BNZ", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 10.0}, {"id": "376", "placa": "C842BNZ", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 9.0}, {"id": "377", "placa": "C304BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 12.0}, {"id": "378", "placa": "C311BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 13.0}, {"id": "379", "placa": "C305BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 10.0}, {"id": "380", "placa": "C318BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "381", "placa": "C307BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "382", "placa": "C372BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 10.0}, {"id": "388", "placa": "C365BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "390", "placa": "C359BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 12.0}, {"id": "392", "placa": "C376BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "454", "placa": "C857BNZ", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "206", "placa": "C906BRL", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 11.85}, {"id": "428", "placa": "C670BQZ", "tipo": "RENTADA", "linea": "Mercedes Benz", "seg": "PREVENTA", "prov": "", "meta": 12.0}, {"id": "384", "placa": "C380BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.85}, {"id": "12", "placa": "C363BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "374", "placa": "C849BNZ", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 12.0}, {"id": "C-197BQZ", "placa": "C-197 BQZ", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_JULIO BARRERA", "meta": null}, {"id": "C-877BRJ", "placa": "C-877 BRJ", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_JOBY ORTEGA", "meta": null}, {"id": "C-272BQC", "placa": "C-272 BQC", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_JUAN CARLOS TINEY", "meta": null}, {"id": "C-414BYM", "placa": "C-414 BYM", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_HENRY SANTOS", "meta": null}, {"id": "C-608BQF", "placa": "C-608 BQF", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_JOSÉ LOPRETO", "meta": null}, {"id": "C-526BZJ", "placa": "C-526 BZJ", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "DUKE", "meta": null}, {"id": "C-916BZL", "placa": "C-916 BZL", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_RONALDO CUNEN", "meta": null}, {"id": "C-764BXS", "placa": "C-764 BXS", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_KEVIN LOPEZ", "meta": null}, {"id": "C-933BYB", "placa": "C-933 BYB", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV", "meta": null}, {"id": "C-657BYJ", "placa": "C-657 BYJ", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "DUKE", "meta": null}, {"id": "C-482BZF", "placa": "C-482 BZF", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "DUKE", "meta": null}, {"id": "C-006BPQ", "placa": "C-006 BPQ", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "", "meta": null}];
+
+// Rendimiento observado en diciembre, solo como referencia para las unidades sin meta
+const REND_REF={"C-764BXS": 23.2, "C-414BYM": 29.17, "C-916BZL": 20.62, "C-526BZJ": 1.0, "C-272BQC": 26.13, "C-608BQF": 10.65, "C-877BRJ": 25.65, "C-197BQZ": 13.68, "428": 12.57};
+
+const KM_INICIAL={"221": {"km": 302378, "fecha": "2026-12-11"}, "402": {"km": 277438, "fecha": "2026-12-11"}, "404": {"km": 1178, "fecha": "2026-12-11"}, "405": {"km": 350039, "fecha": "2026-12-11"}, "294": {"km": 79662, "fecha": "2026-12-11"}, "295": {"km": 53349, "fecha": "2026-12-11"}, "310": {"km": 56683, "fecha": "2026-12-11"}, "311": {"km": 87552, "fecha": "2026-12-11"}, "312": {"km": 82132, "fecha": "2026-12-11"}, "313": {"km": 81077, "fecha": "2026-12-11"}, "314": {"km": 81455, "fecha": "2026-12-11"}, "315": {"km": 86190, "fecha": "2026-12-11"}, "316": {"km": 76402, "fecha": "2026-12-11"}, "368": {"km": 191407, "fecha": "2026-12-11"}, "369": {"km": 10540, "fecha": "2026-12-11"}, "371": {"km": 305654, "fecha": "2026-12-11"}, "374": {"km": 364662, "fecha": "2026-12-11"}, "375": {"km": 277591, "fecha": "2026-12-11"}, "376": {"km": 4014, "fecha": "2026-12-11"}, "378": {"km": 382561, "fecha": "2026-12-11"}, "379": {"km": 24288, "fecha": "2026-12-11"}, "380": {"km": 54964, "fecha": "2026-12-11"}, "381": {"km": 379490, "fecha": "2026-12-11"}, "382": {"km": 390380, "fecha": "2026-12-11"}, "384": {"km": 301931, "fecha": "2026-12-11"}, "390": {"km": 268195, "fecha": "2026-12-11"}, "392": {"km": 341801, "fecha": "2026-12-11"}, "428": {"km": 270083, "fecha": "2026-12-05"}, "206": {"km": 282643, "fecha": "2026-12-11"}, "12": {"km": 343634, "fecha": "2026-12-11"}, "C-197BQZ": {"km": 165613, "fecha": "2026-12-08"}, "C-877BRJ": {"km": 141069, "fecha": "2026-12-08"}, "C-272BQC": {"km": 181344, "fecha": "2026-12-08"}, "C-414BYM": {"km": 65043, "fecha": "2026-12-08"}, "C-916BZL": {"km": 59842, "fecha": "2026-12-08"}, "C-608BQF": {"km": 145962, "fecha": "2026-12-08"}, "C-966BPX": {"km": 62581, "fecha": "2026-12-02"}, "C-764BXS": {"km": 107823, "fecha": "2026-12-07"}, "C-526BZJ": {"km": 43885, "fecha": "2026-12-08"}};
+
+// Metas que el usuario ajusta desde la pestaña Unidades
+const CLAVE_METAS = 'cbc_metas_unidades_v1';
+let metasPropias = {};
+function cargarMetas(){
+  try{ metasPropias = JSON.parse(localStorage.getItem(CLAVE_METAS) || '{}'); }
+  catch(e){ metasPropias = {}; }
+}
+function guardarMetas(){
+  try{ localStorage.setItem(CLAVE_METAS, JSON.stringify(metasPropias)); }catch(e){}
+}
+function unidadPorId(id){
+  if(!id) return null;
+  const k = String(id).trim().toUpperCase().replace(/\s+/g,'');
+  return FLOTA.find(u => u.id.toUpperCase().replace(/\s+/g,'') === k
+                      || u.placa.toUpperCase().replace(/\s+/g,'') === k) || null;
+}
+function metaDe(id){
+  if(metasPropias[id] != null) return Number(metasPropias[id]);
+  const u = unidadPorId(id);
+  return u && u.meta ? Number(u.meta) : 0;
+}
+function etiquetaUnidad(u){
+  return u.tipo === 'PROPIA'
+    ? u.id + ' · ' + u.placa + (u.linea ? ' · ' + u.linea : '')
+    : u.placa + (u.prov ? ' · ' + u.prov : '');
+}
+// Todos los registros conocidos: los de este equipo y los de la nube
+function todosLosRegistros(){
+  const porId = {};
+  registros.forEach(r => porId[r.id] = r);
+  nube.forEach(r => { if(!porId[r.id]) porId[r.id] = r; });
+  return Object.values(porId);
+}
+// Último kilometraje registrado de una unidad
+function ultimoDespacho(unidad){
+  if(!unidad) return null;
+  const k = String(unidad).trim().toUpperCase().replace(/\s+/g,'');
+  const suyos = todosLosRegistros()
+    .filter(r => String(r.vehiculo||'').toUpperCase().replace(/\s+/g,'') === k && num(r.km) > 0)
+    .sort((a,b) => ((b.fecha||'')+(b.hora||'')).localeCompare((a.fecha||'')+(a.hora||'')));
+  return suyos[0] || null;
+}
+function unidadActual(){
+  const v = $('vehiculo').value;
+  if(v === 'OTRA') return ($('vehiculoOtra').value || '').trim().toUpperCase();
+  return v;
+}
+// Busca el kilometraje anterior: primero en los despachos ya registrados,
+// y si la unidad todavía no tiene ninguno, en la lectura del control de combustible
+function kmAnteriorDe(id){
+  if(!id) return {km:'', origen:''};
+  const prev = ultimoDespacho(id);
+  if(prev) return {km:Math.round(num(prev.km)),
+                   origen:'Último despacho registrado el '+(prev.fecha||'')};
+  const k = String(id).toUpperCase().replace(/\s+/g,'');
+  const u = unidadPorId(id);
+  const base = KM_INICIAL[k]
+            || (u ? (KM_INICIAL[u.id.toUpperCase().replace(/\s+/g,'')]
+                  || KM_INICIAL[u.placa.toUpperCase().replace(/\s+/g,'')]) : null);
+  if(base) return {km:base.km, origen:'Control de combustible al '+(base.fecha||'')};
+  return {km:'', origen:'Esta unidad no tiene lectura previa. Escríbala a mano con Corregir.'};
+}
+function alSeleccionarUnidad(){
+  const esOtra = $('vehiculo').value === 'OTRA';
+  $('cajaOtra').hidden = !esOtra;
+  if(!esOtra) $('vehiculoOtra').value = '';
+  $('vehiculo').classList.remove('error');
+  const r = kmAnteriorDe(unidadActual());
+  const campo = $('kmAnterior');
+  campo.value = r.km;
+  campo.readOnly = true;
+  campo.style.background = '#f2f0eb';
+  $('origenKm').textContent = r.origen || 'Elija la unidad para traer su último kilometraje.';
+  calcularAutorizacion();
+}
+// Permite escribir el kilometraje anterior a mano cuando la lectura automática no sirve
+function corregirKmAnterior(){
+  const campo = $('kmAnterior');
+  campo.readOnly = false;
+  campo.style.background = '#fff';
+  campo.focus();
+  $('origenKm').textContent = 'Escrito a mano.';
+}
+// Calcula km recorridos, galones autorizados y el estado del despacho
+function autorizacion(){
+  const id   = unidadActual();
+  const meta = metaDe(id);
+  const kmA  = num($('kmAnterior').value);
+  const kmB  = num($('km').value);
+  const gal  = num($('galones').value);
+  const rec  = (kmA > 0 && kmB > 0) ? kmB - kmA : 0;
+  const aut  = (meta > 0 && rec > 0) ? rec / meta : 0;
+  const tope = aut * (1 + TOLERANCIA);
+  let estado = 'sin-datos', nota = '';
+  if(kmA > 0 && kmB > 0 && rec <= 0){
+    estado = 'km-malo';
+    nota = 'El kilometraje actual debe ser mayor que el anterior. Revise las dos lecturas.';
+  } else if(!meta){
+    estado = 'sin-meta';
+    nota = 'Esta unidad todavía no tiene meta de rendimiento definida. Puede despachar, pero el control no la evalúa. Defina su meta en la pestaña Unidades.';
+  } else if(rec > 0 && gal > 0){
+    if(gal <= tope + 0.001){
+      estado = 'ok';
+      nota = 'Dentro de lo autorizado para ' + fmt(rec,0) + ' km a una meta de ' + fmt(meta,2) + ' km/gal.';
+    } else {
+      estado = 'excede';
+      const exc = gal - aut;
+      nota = 'Excede en ' + fmt(exc,2) + ' galones (' + fmt(exc/aut*100,0) + '% sobre lo autorizado). '
+           + 'Escriba el motivo para poder guardar.';
+    }
+  }
+  return {id:id, meta:meta, kmA:kmA, kmB:kmB, rec:rec, gal:gal, aut:aut, tope:tope,
+          exc: Math.max(0, gal - aut), rend: (rec > 0 && gal > 0) ? rec/gal : 0,
+          estado:estado, nota:nota};
+}
+function calcularAutorizacion(){
+  const a = autorizacion();
+  $('cKm').textContent   = a.rec > 0 ? fmt(a.rec,0) : '0';
+  $('cMeta').textContent = a.meta ? fmt(a.meta,2) : '—';
+  $('cAut').textContent  = a.aut ? fmt(a.aut,2) : '0.00';
+  $('cRend').textContent = a.rend ? fmt(a.rend,2) : '—';
+
+  $('cRend').className = 'v' + (a.rend && a.meta ? (a.rend >= a.meta ? ' ok' : ' destaca') : '');
+  $('cAut').className  = 'v' + (a.estado === 'excede' ? ' destaca' : a.estado === 'ok' ? ' ok' : '');
+
+  const est = $('cEstado'), nota = $('cNota');
+  const textos = {'ok':'Dentro de lo autorizado','excede':'Excede lo autorizado',
+                  'sin-meta':'Sin meta definida','km-malo':'Revise el kilometraje','sin-datos':'—'};
+  est.value = textos[a.estado] || '—';
+  est.style.color = a.estado === 'ok' ? '#1f7a4d'
+                  : (a.estado === 'excede' || a.estado === 'km-malo') ? '#b3271c' : '';
+  $('cajaMotivo').hidden = a.estado !== 'excede';
+  if(a.nota){
+    nota.textContent = a.nota;
+    nota.className = 'nota-calc ' + (a.estado === 'ok' ? 'ok'
+                   : a.estado === 'sin-meta' ? 'alerta' : 'mal');
+    nota.hidden = false;
+  } else { nota.hidden = true; }
+}
+
+/* ================= Fuente de datos ================= */
+let fuente='local', nube=[], nubeCargada=false, cargandoNube=false;
+
+function datosActivos(){return fuente==='local'?registros:nube;}
+
+function cambiarFuente(f){
+  fuente=f;
+  $('btnLocal').setAttribute('aria-pressed',f==='local');
+  $('btnNube').setAttribute('aria-pressed',f==='nube');
+  if(f==='nube'&&!nubeCargada){cargarNube();return;}
+  pintarHistorial();
+}
+
+function cargarNube(){
+  if(cargandoNube)return;
+  cargandoNube=true;
+  $('lista').innerHTML='<div class="cargando">Consultando registros en la nube…</div>';
+  fetch(SHEETS_URL+'?tipo=diesel')
+    .then(res=>res.json())
+    .then(d=>{
+      cargandoNube=false;
+      if(!d.ok)throw 0;
+      nube=(d.registros||[]).map(r=>{
+        r.fecha=String(r.fecha||'').slice(0,10);
+        r.hora=String(r.hora||'').slice(0,5);
+        r.vehiculo=r.vehiculo||'';r.piloto=r.piloto||'';
+        return r;
+      }).filter(r=>r.fecha);
+      nubeCargada=true;
+      pintarHistorial();
+      aviso(nube.length+' registros cargados desde la nube','ok');
+    })
+    .catch(()=>{
+      cargandoNube=false;
+      $('lista').innerHTML='<div class="vacio"><div class="icono">◇</div>No se pudo consultar la nube. Revise su conexión.</div>';
+      aviso('No se pudo consultar la nube','mal');
+    });
+}
+
+function refrescarNube(){nubeCargada=false;cargarNube();}
+
+/* ================= Historial ================= */
+function filtrados(){
+  const d=$('fDesde').value,h=$('fHasta').value,b=$('fBusca').value.trim().toLowerCase();
+  return datosActivos().filter(r=>{
+    if(d&&r.fecha<d)return false;
+    if(h&&r.fecha>h)return false;
+    if(b&&!(r.vehiculo.toLowerCase().includes(b)||r.piloto.toLowerCase().includes(b)))return false;
+    return true;
+  }).sort((a,b2)=>(b2.fecha+b2.hora).localeCompare(a.fecha+a.hora));
+}
+function pintarHistorial(){
+  const lista=filtrados(),cont=$('lista');
+  $('tDesp').textContent=lista.length;
+  $('tGal').textContent=fmt(lista.reduce((s,r)=>s+r.galones,0),2);
+  $('tVeh').textContent=new Set(lista.map(r=>r.vehiculo)).size;
+  if(!lista.length){
+    cont.innerHTML='<div class="vacio"><div class="icono">◇</div>No hay despachos en este rango.</div>';return;
+  }
+  const ext=enriquecidos();
+  cont.innerHTML=lista.map(r=>{
+  const e=ext[r.id]||{rec:0,meta:0,rend:0,exc:0};
+  return `
+    <div class="registro">
+      <div class="registro-cab">
+        <span class="registro-id">${r.vehiculo}${r.ruta?' · Ruta '+r.ruta:''}</span>
+        <span class="registro-hora">${r.fecha} ${r.hora}</span>
+      </div>
+      ${r.piloto?`<div style="font-size:13px;color:var(--ink-2);margin-top:2px">${r.piloto}</div>`:''}
+      <div class="registro-datos">
+        <div class="dato"><div class="k">Galones</div><div class="v">${fmt(r.galones,2)}</div></div>
+        <div class="dato"><div class="k">Kilometraje</div><div class="v">${fmt(r.km,0)}</div></div>
+        <div class="dato"><div class="k">Km recorridos</div><div class="v">${e.rec?fmt(e.rec,0):'—'}${e.deducido?'<span style="font-size:9px;color:#9a9a9a"> calc</span>':''}</div></div>
+        <div class="dato"><div class="k">Rendimiento</div><div class="v" style="color:${e.rend&&e.meta?(e.rend>=e.meta?'#1f7a4d':'var(--rojo)'):'inherit'}">${e.rend?fmt(e.rend,2):'—'}</div></div>
+        <div class="dato"><div class="k">Meta</div><div class="v">${e.meta?fmt(e.meta,2):'—'}</div></div>
+      </div>
+      ${e.exc>0.009?`<div style="font-size:12px;font-weight:600;color:#b3271c;margin-top:8px">Pasó lo autorizado por ${fmt(e.exc,2)} gal${r.motivoExc?' · '+r.motivoExc:''}</div>`:''}
+      <div class="registro-pie">
+        <button class="mini" onclick="verBoleta(${r.id})">Ver boleta</button>
+        ${fuente==='local'?`<button class="mini peligro" onclick="borrar(${r.id})">Eliminar</button>`:''}
+      </div>
+    </div>`;}).join('');
+  if(fuente==='nube'){
+    cont.innerHTML+='<div style="text-align:center;margin-top:14px">'+
+      '<button class="mini" onclick="refrescarNube()">Actualizar desde la nube</button></div>';
+  }
+}
+function borrar(id){
+  if(!confirm('¿Eliminar este despacho? No se puede deshacer.'))return;
+  registros=registros.filter(r=>r.id!==id);persistir();pintarHistorial();actualizarContador();
+  aviso('Despacho eliminado');
+}
+
+/* ================= Rendimiento de cada despacho ================= */
+// Los despachos guardados antes de este cálculo no traen km recorridos ni meta.
+// Se deducen comparando cada uno con el despacho anterior de la misma unidad.
+function clave(v){ return String(v||'').trim().toUpperCase().replace(/\s+/g,''); }
+function enriquecidos(){
+  const todos = todosLosRegistros().slice()
+    .sort((a,b)=>((a.fecha||'')+(a.hora||'')).localeCompare((b.fecha||'')+(b.hora||'')));
+  const ultimoKm = {}, salida = {};
+  todos.forEach(r=>{
+    const k = clave(r.vehiculo);
+    const km = num(r.km);
+    const gal = num(r.galones);
+    const meta = num(r.meta) || metaDe(r.vehiculo);
+    let kmA = num(r.kmAnterior);
+    if(!kmA){
+      if(ultimoKm[k] != null) kmA = ultimoKm[k];
+      else {
+        const base = KM_INICIAL[k];
+        // La lectura del control solo sirve si es anterior a este despacho
+        if(base && base.km < km) kmA = base.km;
+      }
+    }
+    let rec = num(r.kmRecorridos);
+    let deducido = false;
+    if(!rec && kmA && km > kmA){ rec = km - kmA; deducido = true; }
+    // Un odómetro cambiado o un dígito de más produce tramos imposibles.
+    // Antes que mostrar un rendimiento falso, se deja el dato en blanco.
+    if(deducido && gal > 0){
+      const r1 = rec/gal;
+      const techo = meta > 0 ? meta*2.5 : 40;
+      if(r1 > techo || rec > 5000) rec = 0;
+    }
+    const aut  = (meta > 0 && rec > 0) ? rec/meta : 0;
+    const rend = (rec > 0 && gal > 0) ? rec/gal : 0;
+    const exc  = num(r.excedente) || (aut > 0 ? Math.max(0, gal-aut) : 0);
+    salida[r.id] = {kmA:rec?kmA:(num(r.kmAnterior)||0), rec:rec, meta:meta, aut:aut,
+                    rend:rend, exc:exc, deducido: deducido && rec > 0};
+    if(km > 0) ultimoKm[k] = km;
+  });
+  return salida;
+}
+
+/* ================= Cierre de turno ================= */
+const CLAVE_BOMBA='cbc_bomba_dia_v1';
+let bombaDias={};
+function cargarBombas(){
+  try{ bombaDias=JSON.parse(localStorage.getItem(CLAVE_BOMBA)||'{}'); }catch(e){ bombaDias={}; }
+}
+function salvarBombas(){
+  try{ localStorage.setItem(CLAVE_BOMBA,JSON.stringify(bombaDias)); }catch(e){}
+}
+function cargarBombaDia(){
+  const d=$('bFecha').value, r=bombaDias[d];
+  $('bIni').value=r?r.ini:'';
+  $('bFin').value=r?r.fin:'';
+  $('bGal').value=fmt(r?num(r.fin)-num(r.ini):0,2);
+  $('nTurno').value=r&&r.nombre?r.nombre:'';
+  limpiarFirma('turno');
+  if(r&&r.firma) dibujarFirmaGuardada('turno', r.firma);
+  pintarCuadreBomba(); pintarTablaBomba();
+}
+function guardarBombaDia(){
+  const d=$('bFecha').value;
+  if(!d){aviso('Elija el día','mal');return;}
+  const ini=num($('bIni').value), fin=num($('bFin').value);
+  if(!ini&&!fin){aviso('Escriba al menos una lectura','mal');return;}
+  if(fin&&ini&&fin<ini){aviso('La lectura final no puede ser menor que la inicial','mal');return;}
+  const nombre=$('nTurno').value.trim();
+  if(!nombre){
+    $('nTurno').classList.add('error');
+    $('nTurno').scrollIntoView({block:'center',behavior:'smooth'});
+    aviso('Escriba el nombre del responsable del turno','mal');return;
+  }
+  $('nTurno').classList.remove('error');
+  if(!firmas.turno.pintada){
+    firmas.turno.canvas.classList.add('error');
+    firmas.turno.canvas.scrollIntoView({block:'center',behavior:'smooth'});
+    aviso('Falta la firma del responsable','mal');return;
+  }
+  bombaDias[d]={ini:ini,fin:fin,nombre:nombre,firma:dataFirma('turno')};
+  salvarBombas(); pintarTablaBomba(); pintarCuadreBomba();
+  aviso('Turno del '+d+' cerrado y firmado','ok');
+}
+// Vuelve a pintar en el lienzo una firma ya guardada
+function dibujarFirmaGuardada(clave,datos){
+  const f=firmas[clave]; if(!f||!datos) return;
+  const img=new Image();
+  img.onload=function(){
+    f.ctx.drawImage(img,0,0,f.canvas.width/ (window.devicePixelRatio||1),
+                        f.canvas.height/(window.devicePixelRatio||1));
+    f.pintada=true;
+    f.caja.classList.add('lista');
+    f.caja.querySelector('.estado').textContent='Firmado';
+  };
+  img.src=datos;
+}
+// Suma los despachos de un día, vengan de donde vengan
+function despachosDelDia(d){
+  const r=todosLosRegistros().filter(x=>x.fecha===d);
+  return {n:r.length, gal:r.reduce((s,x)=>s+num(x.galones),0)};
+}
+function pintarCuadreBomba(){
+  const d=$('bFecha').value;
+  const bomba=num($('bFin').value)-num($('bIni').value);
+  const t=despachosDelDia(d);
+  const dif=bomba-t.gal;
+  $('qBomba').textContent=fmt(bomba>0?bomba:0,2);
+  $('qDesp').textContent=t.n;
+  $('qGal').textContent=fmt(t.gal,2);
+  $('qDif').textContent=(dif>0?'+':'')+fmt(dif,2);
+  const nota=$('qNota');
+  if(bomba<=0&&!t.n){ nota.hidden=true; $('qDif').className='v'; return; }
+  const margen=Math.max(1,t.gal*0.01);
+  if(Math.abs(dif)<=margen){
+    $('qDif').className='v ok';
+    nota.textContent='Cuadra. La bomba y los despachos coinciden.';
+    nota.className='nota-calc ok';
+  } else if(dif>0){
+    $('qDif').className='v destaca';
+    nota.textContent='La bomba marcó '+fmt(dif,2)+' galones más de lo registrado. Revise si quedó algún despacho sin anotar.';
+    nota.className='nota-calc mal';
+  } else {
+    $('qDif').className='v destaca';
+    nota.textContent='Hay '+fmt(-dif,2)+' galones registrados de más contra la bomba. Revise las lecturas del reloj.';
+    nota.className='nota-calc alerta';
+  }
+  nota.hidden=false;
+}
+function pintarTablaBomba(){
+  const dias=Object.keys(bombaDias).sort().reverse().slice(0,30);
+  if(!dias.length){
+    $('tablaBomba').innerHTML='<div class="vacio"><div class="icono">◇</div>Todavía no hay turnos cerrados.</div>';
+    return;
+  }
+  $('tablaBomba').innerHTML='<table class="uni">'+
+    '<tr><th>Día</th><th>Responsable</th><th style="text-align:right">Inicio</th><th style="text-align:right">Final</th>'+
+    '<th style="text-align:right">Bomba</th><th style="text-align:right">Despachado</th>'+
+    '<th style="text-align:right">Diferencia</th></tr>'+
+    dias.map(d=>{
+      const r=bombaDias[d], bomba=num(r.fin)-num(r.ini), t=despachosDelDia(d), dif=bomba-t.gal;
+      const margen=Math.max(1,t.gal*0.01);
+      const col=Math.abs(dif)<=margen?'#1f7a4d':'var(--rojo)';
+      return '<tr><td><b>'+d+'</b></td>'+
+        '<td>'+(r.nombre||'—')+(r.firma?' <span class="et-tipo propia">firmado</span>':'')+'</td>'+
+        '<td class="num">'+fmt(num(r.ini),2)+'</td>'+
+        '<td class="num">'+fmt(num(r.fin),2)+'</td>'+
+        '<td class="num">'+fmt(bomba,2)+'</td>'+
+        '<td class="num">'+fmt(t.gal,2)+'</td>'+
+        '<td class="num" style="color:'+col+';font-weight:600">'+(dif>0?'+':'')+fmt(dif,2)+'</td></tr>';
+    }).join('')+'</table>';
+}
+
+/* ================= Unidades y metas ================= */
+// Consolida, por unidad, los despachos del período elegido
+function resumenUnidades(){
+  const d=$('uDesde').value, h=$('uHasta').value;
+  const ext=enriquecidos(), acum={};
+  todosLosRegistros().forEach(r=>{
+    if(d&&r.fecha<d)return;
+    if(h&&r.fecha>h)return;
+    const k=clave(r.vehiculo);
+    if(!k)return;
+    const e=ext[r.id]||{rec:0,exc:0};
+    if(!acum[k])acum[k]={desp:0,gal:0,km:0,exc:0,ultKm:0,ultFecha:''};
+    const a=acum[k];
+    a.desp++; a.gal+=num(r.galones); a.km+=num(e.rec); a.exc+=num(e.exc);
+    const sello=(r.fecha||'')+(r.hora||'');
+    if(sello>a.ultFecha){a.ultFecha=sello;a.ultKm=num(r.km);}
+  });
+  return FLOTA.map(u=>{
+    const k=clave(u.id), k2=clave(u.placa);
+    const a=acum[k]||acum[k2]||{desp:0,gal:0,km:0,exc:0,ultKm:0};
+    const meta=metaDe(u.id);
+    const rend=a.gal>0&&a.km>0 ? a.km/a.gal : 0;
+    return {u:u, meta:meta, desp:a.desp, gal:a.gal, km:a.km, exc:a.exc,
+            ultKm:a.ultKm, rend:rend, desv: (rend&&meta) ? rend-meta : null,
+            ref: REND_REF[k]||REND_REF[k2]||0};
+  });
+}
+function pintarUnidades(){
+  const todo=resumenUnidades(), f=$('uFiltro').value;
+  let lista=todo;
+  if(f==='activas')      lista=todo.filter(x=>x.desp>0);
+  else if(f==='bajo')    lista=todo.filter(x=>x.desv!=null&&x.desv<0);
+  else if(f==='sinmeta') lista=todo.filter(x=>!x.meta);
+
+  const act=todo.filter(x=>x.desp>0);
+  $('uTot').textContent=act.length;
+  $('uBajo').textContent=act.filter(x=>x.desv!=null&&x.desv<0).length;
+  $('uExc').textContent=fmt(todo.reduce((s,x)=>s+x.exc,0),1);
+
+  if(!lista.length){
+    $('tablaUni').innerHTML='<div class="vacio"><div class="icono">◇</div>No hay unidades con ese filtro.</div>';
+    return;
+  }
+  lista.sort((a,b)=>{
+    if(a.desv==null&&b.desv==null)return a.u.id.localeCompare(b.u.id);
+    if(a.desv==null)return 1; if(b.desv==null)return -1;
+    return a.desv-b.desv;
+  });
+  $('tablaUni').innerHTML='<table class="uni">'+
+    '<tr><th>Unidad</th><th>Tipo</th><th style="text-align:right">Meta</th>'+
+    '<th style="text-align:right">Despachos</th><th style="text-align:right">Km</th>'+
+    '<th style="text-align:right">Galones</th><th style="text-align:right">Rendimiento</th>'+
+    '<th style="text-align:right">Desviación</th><th style="text-align:right">Último km</th></tr>'+
+    lista.map(x=>{
+      const col=x.desv==null?'':(x.desv<0?'var(--rojo)':'#1f7a4d');
+      return '<tr>'+
+      '<td><b>'+(x.u.tipo==='PROPIA'?x.u.id:x.u.placa)+'</b>'+
+        '<div style="font-size:11px;color:var(--ink-2)">'+
+        (x.u.tipo==='PROPIA'?x.u.placa+(x.u.linea?' · '+x.u.linea:''):(x.u.prov||'—'))+'</div></td>'+
+      '<td><span class="et-tipo '+(x.u.tipo==='PROPIA'?'propia':'rentada')+'">'+x.u.tipo+'</span></td>'+
+      '<td class="num"><input class="meta" type="number" step="0.01" min="0" value="'+(x.meta||'')+'"'+
+        ' placeholder="'+(x.ref?fmt(x.ref,1):'—')+'"'+
+        ' onchange="fijarMeta(\''+x.u.id+'\',this.value)"></td>'+
+      '<td class="num">'+(x.desp||'—')+'</td>'+
+      '<td class="num">'+(x.km?fmt(x.km,0):'—')+'</td>'+
+      '<td class="num">'+(x.gal?fmt(x.gal,2):'—')+'</td>'+
+      '<td class="num" style="color:'+col+';font-weight:600">'+(x.rend?fmt(x.rend,2):'—')+'</td>'+
+      '<td class="num" style="color:'+col+'">'+(x.desv!=null?(x.desv>0?'+':'')+fmt(x.desv,2):'—')+'</td>'+
+      '<td class="num">'+(x.ultKm?fmt(x.ultKm,0):'—')+'</td>'+
+      '</tr>';
+    }).join('')+'</table>';
+}
+function fijarMeta(id,valor){
+  const v=parseFloat(String(valor).replace(',','.'));
+  if(valor===''||isNaN(v)||v<=0){ delete metasPropias[id]; }
+  else { metasPropias[id]=Math.round(v*100)/100; }
+  guardarMetas(); calcularAutorizacion();
+  // se redibuja después de que el campo pierde el foco, para no quitarlo mientras el navegador lo usa
+  setTimeout(pintarUnidades,0);
+  aviso('Meta actualizada para '+id,'ok');
+}
+function exportarUnidades(){
+  if(typeof XLSX==='undefined'){aviso('No se pudo cargar el generador de Excel','mal');return;}
+  const lista=resumenUnidades();
+  const filas=lista.map(x=>({
+    'ID':x.u.id,'Placa':x.u.placa,'Tipo':x.u.tipo,'Línea':x.u.linea,
+    'Segmento':x.u.seg,'Proveedor':x.u.prov,
+    'Meta km/gal':x.meta||'','Despachos':x.desp,'Km recorridos':x.km,
+    'Galones':x.gal,'Rendimiento km/gal':x.rend?Math.round(x.rend*100)/100:'',
+    'Desviación':x.desv!=null?Math.round(x.desv*100)/100:'',
+    'Galones de más':x.exc?Math.round(x.exc*100)/100:'','Último kilometraje':x.ultKm||''
+  }));
+  const h=XLSX.utils.json_to_sheet(filas);
+  h['!cols']=[{wch:8},{wch:12},{wch:10},{wch:14},{wch:12},{wch:22},{wch:11},{wch:11},
+              {wch:14},{wch:10},{wch:18},{wch:12},{wch:14},{wch:17}];
+  h['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:filas.length,c:13}})};
+  h['!freeze']={xSplit:0,ySplit:1};
+  const libro=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro,h,'Unidades');
+  XLSX.writeFile(libro,'Rendimiento_Unidades_'+($('uDesde').value||hoyISO())+'.xlsx');
+  aviso(filas.length+' unidades exportadas','ok');
+}
+
+/* ================= Boleta imprimible ================= */
+function verBoleta(id){
+  const r=datosActivos().find(x=>x.id===id);if(!r)return;
+  const e=enriquecidos()[r.id]||{};
+  const cierre=bombaDias[r.fecha]||{};
+  const f=(d,rol,nom)=>`<div class="fb"><div class="fbimg">${d?`<img src="${d}">`:''}</div>
+    <div class="fbl">${nom||'—'}</div><div class="fbr">${rol}</div></div>`;
+  const w=window.open('','_blank');
+  if(!w){aviso('Permita las ventanas emergentes para ver la boleta','mal');return;}
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+  <title>Despacho ${r.vehiculo} ${r.fecha}</title><style>
+  body{font-family:Arial,Helvetica,sans-serif;color:#141414;max-width:720px;margin:24px auto;padding:0 20px;font-size:13px}
+  h1{font-size:17px;letter-spacing:.06em;text-transform:uppercase;text-align:center;margin:0 0 4px}
+  .sub{text-align:center;color:#777;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:18px}
+  table{width:100%;border-collapse:collapse;margin-bottom:14px}
+  td,th{border:1px solid #bbb;padding:7px 9px;text-align:left;font-size:12px}
+  th{background:#f0efec;font-size:10px;letter-spacing:.06em;text-transform:uppercase;width:34%}
+  .firmas{display:flex;gap:14px;margin-top:26px}
+  .fb{flex:1;text-align:center}
+  .fbimg{height:70px;display:flex;align-items:flex-end;justify-content:center}
+  .fbimg img{max-height:70px;max-width:100%}
+  .fbl{border-top:1px solid #141414;padding-top:5px;font-size:12px}
+  .fbr{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#777;margin-top:2px}
+  @media print{body{margin:0}}
+  </style></head><body>
+  <h1>Registro de despacho de ${r.combustible}</h1>
+  <div class="sub">Agencia Cocales · Embotelladora La Mariposa, S.A.</div>
+  <table>
+    <tr><th>Fecha y hora</th><td>${r.fecha} · ${r.hora}</td></tr>
+    <tr><th>ID de vehículo</th><td>${r.vehiculo}</td></tr>
+    <tr><th>Galones despachados</th><td>${fmt(r.galones,2)}</td></tr>
+    <tr><th>Kilometraje anterior / actual</th><td>${e.kmA?fmt(e.kmA,0):'—'} / ${fmt(r.km,0)}</td></tr>
+    <tr><th>Kilómetros recorridos</th><td>${e.rec?fmt(e.rec,0):'—'}</td></tr>
+    <tr><th>Meta de rendimiento</th><td>${e.meta?fmt(e.meta,2)+' km/gal':'Sin definir'}</td></tr>
+    <tr><th>Galones autorizados</th><td>${e.aut?fmt(e.aut,2):'—'}</td></tr>
+    <tr><th>Rendimiento del tramo</th><td>${e.rend?fmt(e.rend,2)+' km/gal':'—'}</td></tr>
+    <tr><th>Excedente</th><td>${e.exc>0.009?fmt(e.exc,2)+' gal · '+(r.motivoExc||'sin motivo'):'Ninguno'}</td></tr>
+    <tr><th>Autorizado por</th><td>${r.autorizado||'—'}</td></tr>
+    <tr><th>Observaciones</th><td>${r.obs||'—'}</td></tr>
+  </table>
+  <div class="firmas">
+    ${f(cierre.firma||r.firmaDespacha,'Responsable del turno',cierre.nombre||r.nDespacha)}
+  </div>
+  </body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(),400);
+}
+
+/* ================= Exportar ================= */
+function exportarExcel(){
+  const lista=filtrados();
+  if(!lista.length){aviso('No hay despachos para exportar','mal');return;}
+  if(typeof XLSX==='undefined'){exportarCSV(lista);return;}
+
+  const ex=enriquecidos(), rd=x=>x?Math.round(x*100)/100:'';
+  const filas=lista.slice().sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)).map(r=>{
+    const e=ex[r.id]||{};
+    const cierre=bombaDias[r.fecha]||{};
+    return {
+    'Fecha':r.fecha,'Hora':r.hora,'Unidad':r.vehiculo,
+    'Combustible':r.combustible,
+    'Galones despachados':r.galones,'Kilometraje actual':r.km,
+    'Kilometraje anterior':e.kmA||'','Km recorridos':e.rec||'',
+    'Meta km/gal':e.meta||'','Galones autorizados':rd(e.aut),
+    'Rendimiento del tramo':rd(e.rend),'Excedente gal':rd(e.exc),
+    'Motivo del excedente':r.motivoExc||'',
+    'Responsable del turno':cierre.nombre||'','Firma del turno':cierre.firma?'Firmado':'Sin firma',
+    'Autorizado por':r.autorizado,'Observaciones':r.obs};
+  });
+  const h1=XLSX.utils.json_to_sheet(filas);
+  h1['!cols']=[{wch:11},{wch:7},{wch:9},{wch:13},{wch:16},{wch:13},{wch:26},{wch:19},{wch:12},
+    {wch:16},{wch:15},{wch:13},{wch:24},{wch:12},{wch:24},{wch:13},{wch:22},{wch:11},{wch:22},{wch:28}];
+  h1['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:filas.length,c:19}})};
+  h1['!freeze']={xSplit:0,ySplit:1};
+
+  // Resumen por vehículo
+  const porVeh={};
+  lista.forEach(r=>{
+    const k=r.vehiculo;
+    if(!porVeh[k])porVeh[k]={'Unidad':k,'Despachos':0,'Galones totales':0,'Km recorridos':0,
+                             'Galones autorizados':0,'Galones de más':0,'Último kilometraje':0};
+    const v=porVeh[k];
+    v['Despachos']++;
+    v['Galones totales']+=num(r.galones);
+    v['Km recorridos']+=num(r.kmRecorridos);
+    v['Galones autorizados']+=num(r.galAutorizados);
+    v['Galones de más']+=num(r.excedente);
+    v['Último kilometraje']=Math.max(v['Último kilometraje'],num(r.km));
+  });
+  const red=x=>Math.round(x*100)/100;
+  const resumen=Object.values(porVeh).map(v=>{
+    const meta=metaDe(v['Unidad']);
+    const rend=v['Galones totales']?v['Km recorridos']/v['Galones totales']:0;
+    return {...v,
+      'Galones totales':red(v['Galones totales']),
+      'Galones autorizados':red(v['Galones autorizados']),
+      'Galones de más':red(v['Galones de más']),
+      'Meta km/gal':meta||'',
+      'Rendimiento km/gal':rend?red(rend):'',
+      'Desviación':(rend&&meta)?red(rend-meta):''};
+  }).sort((a,b)=>b['Galones totales']-a['Galones totales']);
+  const h2=XLSX.utils.json_to_sheet(resumen);
+  h2['!cols']=[{wch:10},{wch:11},{wch:16},{wch:15},{wch:19},{wch:15},{wch:18},{wch:12},{wch:19},{wch:12}];
+
+  const libro=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro,h1,'Despachos');
+  XLSX.utils.book_append_sheet(libro,h2,'Resumen por vehículo');
+  const per=lista[0].fecha.slice(0,7);
+  const diasB=Object.keys(bombaDias).sort()
+    .filter(d=>(!$('fDesde').value||d>=$('fDesde').value)&&(!$('fHasta').value||d<=$('fHasta').value));
+  if(diasB.length){
+    const hb=XLSX.utils.json_to_sheet(diasB.map(d=>{
+      const r=bombaDias[d], bomba=num(r.fin)-num(r.ini), t=despachosDelDia(d);
+      return {'Día':d,'Responsable del turno':r.nombre||'','Firma':r.firma?'Firmado':'Sin firma',
+              'Lectura inicio':num(r.ini),'Lectura final':num(r.fin),
+              'Galones según bomba':Math.round(bomba*100)/100,'Despachos':t.n,
+              'Galones despachados':Math.round(t.gal*100)/100,
+              'Diferencia':Math.round((bomba-t.gal)*100)/100};
+    }));
+    hb['!cols']=[{wch:12},{wch:24},{wch:11},{wch:14},{wch:14},{wch:18},{wch:11},{wch:18},{wch:12}];
+    XLSX.utils.book_append_sheet(libro,hb,'Cierre por día');
+  }
+  XLSX.writeFile(libro,'Despacho_Diesel_Cocales_'+per+'.xlsx');
+  aviso(filas.length+' despachos exportados a Excel','ok');
+}
+function exportarCSV(lista){
+  const cab=['Fecha','Hora','Unidad','Combustible',
+    'Galones despachados','Kilometraje actual','Kilometraje anterior','Km recorridos','Meta km/gal',
+    'Galones autorizados','Rendimiento del tramo','Excedente gal','Motivo del excedente',
+    'Responsable del turno','Firma del turno','Autorizado por','Observaciones'];
+  const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const ex=enriquecidos();
+  const cuerpo=lista.map(r=>{const e=ex[r.id]||{},c=bombaDias[r.fecha]||{};
+    return [r.fecha,r.hora,r.vehiculo,r.combustible,r.galones,r.km,e.kmA,e.rec,e.meta,
+    e.aut?e.aut.toFixed(2):'',e.rend?e.rend.toFixed(2):'',e.exc?e.exc.toFixed(2):'',r.motivoExc,
+    c.nombre||'',c.firma?'Firmado':'Sin firma',r.autorizado,r.obs].map(esc).join(';');});
+  descargar('\uFEFF'+[cab.map(esc).join(';')].concat(cuerpo).join('\n'),
+    'Despacho_Diesel_Cocales.csv','text/csv;charset=utf-8');
+  aviso('Exportado en CSV (ábralo con Excel)','ok');
+}
+function descargar(txt,nombre,tipo){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));
+  a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+function exportarRespaldo(){
+  if(!registros.length){aviso('No hay nada que respaldar','mal');return;}
+  descargar(JSON.stringify(registros),'Respaldo_Despacho_Diesel_'+hoyISO()+'.json','application/json');
+  aviso('Respaldo descargado. Guárdelo en la nube.','ok');
+}
+function importarRespaldo(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json';
+  inp.onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const lector=new FileReader();
+    lector.onload=ev=>{
+      try{
+        const datos=JSON.parse(ev.target.result);
+        if(!Array.isArray(datos))throw 0;
+        const ids=new Set(registros.map(r=>r.id));
+        const nuevos=datos.filter(r=>!ids.has(r.id));
+        registros=registros.concat(nuevos);persistir();pintarHistorial();actualizarContador();
+        aviso(nuevos.length+' despachos agregados desde el respaldo','ok');
+      }catch(err){aviso('El archivo no es un respaldo válido','mal');}
+    };
+    lector.readAsText(f);
+  };
+  inp.click();
+}
+function menu(){
+  const op=prompt('Escriba una opción:\n\n1 · Exportar a Excel\n2 · Sincronizar todo con Google Sheets\n3 · Descargar respaldo (.json)\n4 · Cargar respaldo (.json)\n5 · Borrar todos los despachos');
+  if(op==='1')exportarExcel();
+  else if(op==='2'){aviso('Sincronizando con Google Sheets...','');sincronizarPendientes();}
+  else if(op==='3')exportarRespaldo();
+  else if(op==='4')importarRespaldo();
+  else if(op==='5'){
+    if(confirm('Se eliminarán TODOS los despachos guardados localmente. ¿Continuar?')&&
+       confirm('Confirme otra vez. Descargue antes un respaldo si lo necesita.')){
+      registros=[];persistir();pintarHistorial();actualizarContador();aviso('Registros eliminados');
+    }
+  }
+}
+
+/* ================= Inicio ================= */
+function actualizarContador(){
+  const h=hoyISO();
+  $('galonesHoy').textContent=fmt(registros.filter(r=>r.fecha===h).reduce((s,r)=>s+r.galones,0),1);
+}
+function calcularBomba(){
+  const d=num($('bFin').value)-num($('bIni').value);
+  $('bGal').value=fmt(d,2);
+  pintarCuadreBomba();
+}
+['bIni','bFin'].forEach(id=>$(id).addEventListener('input',calcularBomba));
+
+cargar();
+cargarMetas();
+cargarBombas();
+// Llenar el selector de unidades: primero la flota propia, luego las rentadas
+(function(){
+  const sel=$('vehiculo');
+  [['PROPIA','Flota propia'],['RENTADA','Unidades rentadas']].forEach(([t,titulo])=>{
+    const g=document.createElement('optgroup');g.label=titulo;
+    FLOTA.filter(u=>u.tipo===t).forEach(u=>{
+      const o=document.createElement('option');
+      o.value=u.id;o.textContent=etiquetaUnidad(u);g.appendChild(o);
+    });
+    sel.appendChild(g);
+  });
+  const o=document.createElement('option');o.value='OTRA';o.textContent='Otra unidad…';
+  sel.appendChild(o);
+})();
+$('fecha').value=hoyISO();
+$('hora').value=horaAhora();
+const primerDia=hoyISO().slice(0,8)+'01';
+$('fDesde').value=primerDia;$('fHasta').value=hoyISO();
+$('uDesde').value=primerDia;$('uHasta').value=hoyISO();
+$('bFecha').value=hoyISO();
+iniciarFirma('turno','cTurno','fTurno');
+actualizarContador();
+</script>
+</body>
+</html>
