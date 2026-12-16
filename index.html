@@ -59,15 +59,22 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 
 /* ---------- Pestañas ---------- */
 nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
-nav .wrap{display:flex;gap:0}
+nav .wrap{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+nav .wrap::-webkit-scrollbar{display:none}
 nav button{
-  flex:1;background:none;border:none;padding:13px 4px 11px;cursor:pointer;
+  flex:1 0 auto;background:none;border:none;padding:13px 11px 11px;cursor:pointer;white-space:nowrap;
   font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:600;
   letter-spacing:.05em;text-transform:uppercase;color:#8a8a8a;
   border-bottom:3px solid transparent;transition:.15s;
 }
 nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acento)}
 nav button:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}
+nav .corta{display:none}
+@media(max-width:620px){
+  nav button{padding:13px 7px 11px;font-size:14.5px;letter-spacing:.03em}
+  nav .larga{display:none}
+  nav .corta{display:inline}
+}
 
 section[hidden]{display:none}
 
@@ -111,7 +118,8 @@ input.error,canvas.error{border-color:var(--rojo);background:#fdf3f2}
 .nota-calc.alerta{background:#FDF3E0;color:#9a650f}
 .nota-calc.mal{background:#FDF0EF;color:#b3271c}
 .nota-calc[hidden]{display:none}
-#cajaOtra[hidden],#cajaMotivo[hidden]{display:none}
+#cajaOtra[hidden],#cajaMotivo[hidden],#panelCalc[hidden],#cajaAlta[hidden],
+#panelEdicion[hidden]{display:none}
 
 .firma{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
 .firma:first-of-type{border-top:none;padding-top:0;margin-top:0}
@@ -184,6 +192,17 @@ table.uni input.meta:focus{outline:none;border-color:var(--ink)}
   font-weight:700;letter-spacing:.07em;text-transform:uppercase}
 .et-tipo.propia{background:#EDF1FA;color:#2E5AAC}
 .et-tipo.rentada{background:#FDF3E0;color:#9a650f}
+.et-tipo.vehiculo{background:#EEEAF6;color:#5b46a0}
+.et-firma{background:#E8F4EE;color:#1f7a4d}
+table.uni td .acc{background:none;border:1px solid var(--line);border-radius:4px;
+  padding:4px 9px;cursor:pointer;font-size:10.5px;font-weight:600;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+table.uni tr.editando td{background:#E8F4EE}
+.fila-btn{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.fila-btn .acc2{flex:1;min-width:120px;padding:11px 12px;border-radius:var(--radius);
+  cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.fila-btn .acc2.quitar{color:var(--rojo);border-color:#f0c9c6}
 .wrap-tabla{overflow-x:auto}
 .vacio{text-align:center;padding:44px 20px;color:#9a9a9a;font-size:14px}
 .vacio .icono{font-size:30px;opacity:.35;margin-bottom:8px}
@@ -241,10 +260,11 @@ table.uni input.meta:focus{outline:none;border-color:var(--ink)}
 
 <nav class="wrap-nav">
   <div class="wrap">
-    <button id="tabForm" aria-selected="true" onclick="verPestana('form')">Nuevo despacho</button>
+    <button id="tabForm" aria-selected="true" onclick="verPestana('form')"><span class="larga">Nuevo despacho</span><span class="corta">Despacho</span></button>
     <button id="tabHist" aria-selected="false" onclick="verPestana('hist')">Historial</button>
-    <button id="tabUni" aria-selected="false" onclick="verPestana('uni')">Unidades</button>
-    <button id="tabBomba" aria-selected="false" onclick="verPestana('bomba')">Cierre de turno</button>
+    <button id="tabVeh" aria-selected="false" onclick="verPestana('veh')">Vehículos</button>
+    <button id="tabUni" aria-selected="false" onclick="verPestana('uni')"><span class="larga">Flota y rendimiento</span><span class="corta">Flota</span></button>
+    <button id="tabBomba" aria-selected="false" onclick="verPestana('bomba')"><span class="larga">Cierre de turno</span><span class="corta">Cierre</span></button>
   </div>
 </nav>
 
@@ -268,6 +288,7 @@ table.uni input.meta:focus{outline:none;border-color:var(--ink)}
         <select id="vehiculo" onchange="alSeleccionarUnidad()">
           <option value="">Seleccione…</option>
         </select>
+        <p class="ayuda" id="pilotoAsig" style="margin:5px 0 0;font-size:11.5px"></p>
       </div>
       <div>
         <label for="combustible">Combustible</label>
@@ -281,6 +302,41 @@ table.uni input.meta:focus{outline:none;border-color:var(--ink)}
         <input type="text" id="vehiculoOtra" placeholder="Ej. C-4521" autocomplete="off"
                oninput="calcularAutorizacion()">
       </div>
+
+    </div>
+
+    <!-- Alta rápida: dar de alta una unidad sin salir del despacho -->
+    <div id="cajaAlta" hidden style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)">
+      <div class="firma-cab">
+        <span class="firma-rol" id="aTitulo">Nueva unidad</span>
+        <button class="limpiar" type="button" onclick="cancelarAltaRapida()">Cancelar</button>
+      </div>
+      <div class="grid" style="margin-top:8px">
+        <div>
+          <label for="aId">No. de unidad <span class="req">*</span></label>
+          <input type="text" id="aId" placeholder="Ej. 450 o C-006 BPQ" autocomplete="off">
+        </div>
+        <div>
+          <label for="aPlaca">Placa <span class="req">*</span></label>
+          <input type="text" id="aPlaca" placeholder="Ej. C-006 BPQ" autocomplete="off">
+        </div>
+        <div>
+          <label for="aDesc">Tipo de vehículo</label>
+          <input type="text" id="aDesc" placeholder="Ej. 3.5 Ton, Hino, Pick-up" autocomplete="off">
+        </div>
+        <div>
+          <label for="aOper">Nombre del piloto</label>
+          <input type="text" id="aOper" placeholder="Opcional" autocomplete="off">
+        </div>
+        <div class="col-full" id="aMetaCaja">
+          <label for="aMeta">Meta de rendimiento (km por galón)</label>
+          <input type="number" id="aMeta" step="0.01" min="0" placeholder="Ej. 12.00" inputmode="decimal">
+        </div>
+      </div>
+      <div class="fila-btn">
+        <button class="acc2" type="button" onclick="guardarAltaRapida()">Agregar a la flota y usarla</button>
+      </div>
+      <p class="ayuda" style="margin:9px 0 0">La firma del piloto se agrega después, en la pestaña Vehículos.</p>
     </div>
   </div>
 
@@ -288,7 +344,7 @@ table.uni input.meta:focus{outline:none;border-color:var(--ink)}
     <h2><span class="num">02</span>Despacho y rendimiento</h2>
     <p class="ayuda">Al escribir el kilometraje actual, el sistema calcula los galones que le corresponden a la unidad según su meta.</p>
     <div class="grid">
-      <div>
+      <div id="cajaKmAnt">
         <label for="kmAnterior">Kilometraje anterior
           <button type="button" class="limpiar" style="float:right" onclick="corregirKmAnterior()">Corregir</button>
         </label>
@@ -303,7 +359,7 @@ table.uni input.meta:focus{outline:none;border-color:var(--ink)}
       </div>
     </div>
 
-    <div class="calc">
+    <div class="calc" id="panelCalc">
       <div><div class="k">Km recorridos</div><div class="v" id="cKm">0</div></div>
       <div><div class="k">Meta km/gal</div><div class="v" id="cMeta">—</div></div>
       <div><div class="k">Galones autorizados</div><div class="v" id="cAut">0.00</div></div>
@@ -316,7 +372,7 @@ table.uni input.meta:focus{outline:none;border-color:var(--ink)}
         <input type="number" id="galones" step="0.01" min="0" placeholder="0.00" inputmode="decimal"
                oninput="calcularAutorizacion()">
       </div>
-      <div>
+      <div id="cajaEstado">
         <label for="cEstado">Estado</label>
         <input type="text" id="cEstado" readonly value="—"
                style="background:#f2f0eb;font-weight:600">
@@ -376,6 +432,113 @@ table.uni input.meta:focus{outline:none;border-color:var(--ink)}
 
   <div class="nota">
     <b>Respaldo:</b> guarde el archivo de respaldo (.json) en su carpeta de nube. Ese archivo conserva también las firmas y se puede volver a cargar en cualquier equipo o navegador.
+  </div>
+</section>
+
+<!-- ============ VEHÍCULOS (despacho a particulares) ============ -->
+<section id="secVeh" class="wrap" hidden>
+
+  <div class="bloque">
+    <h2><span class="num">01</span>Datos del vehículo</h2>
+    <p class="ayuda">Para vehículos que no son de la flota. Se escribe todo a mano, sin meta ni kilometraje anterior.</p>
+    <div class="grid">
+      <div>
+        <label for="pTipo">Tipo <span class="req">*</span></label>
+        <select id="pTipo">
+          <option value="VEHICULO" selected>Vehículo</option>
+          <option value="PROPIA">Unidad propia</option>
+          <option value="RENTADA">Unidad rentada</option>
+        </select>
+      </div>
+      <div>
+        <label for="pFecha">Fecha <span class="req">*</span></label>
+        <input type="date" id="pFecha">
+      </div>
+      <div>
+        <label for="pHora">Hora <span class="req">*</span></label>
+        <input type="time" id="pHora">
+      </div>
+      <div>
+        <label for="pId">ID de vehículo <span class="req">*</span></label>
+        <input type="text" id="pId" placeholder="Ej. C-4521" autocomplete="off">
+      </div>
+      <div>
+        <label for="pCentro">Centro de costo</label>
+        <input type="text" id="pCentro" placeholder="Ej. 4102-Cocales" autocomplete="off">
+      </div>
+      <div>
+        <label for="pComb">Combustible</label>
+        <select id="pComb">
+          <option>Diésel</option>
+          <option>Gas propano</option>
+        </select>
+      </div>
+      <div class="col-full">
+        <label for="pPiloto">Nombre del piloto <span class="req">*</span></label>
+        <input type="text" id="pPiloto" placeholder="Nombre completo" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">02</span>Despacho</h2>
+    <p class="ayuda">Galones y kilometraje del vehículo al momento del fulleo.</p>
+    <div class="grid">
+      <div>
+        <label for="pGal">Galones despachados <span class="req">*</span></label>
+        <input type="number" id="pGal" step="0.01" min="0" placeholder="0.00" inputmode="decimal">
+      </div>
+      <div>
+        <label for="pKm">Kilometraje del vehículo <span class="req">*</span></label>
+        <input type="number" id="pKm" step="1" min="0" placeholder="0" inputmode="numeric">
+      </div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">03</span>Firmas</h2>
+    <p class="ayuda">Firme con el dedo o con lápiz óptico dentro del recuadro.</p>
+
+    <div class="firma" id="fvRecibe">
+      <div class="firma-cab">
+        <span class="firma-rol">Quien recibe</span>
+        <button class="limpiar" type="button" onclick="limpiarFirma('vRecibe')">Borrar</button>
+      </div>
+      <label for="pNRecibe" style="margin-top:2px">Nombre <span class="req">*</span></label>
+      <input type="text" id="pNRecibe" placeholder="Nombre de quien recibe" autocomplete="off" style="margin-bottom:8px">
+      <canvas id="cvRecibe"></canvas>
+      <div class="pie-firma"><span class="punto"></span><span class="estado">Sin firmar</span></div>
+    </div>
+
+    <div class="firma" id="fvDespacha">
+      <div class="firma-cab">
+        <span class="firma-rol">Quien despacha</span>
+        <button class="limpiar" type="button" onclick="limpiarFirma('vDespacha')">Borrar</button>
+      </div>
+      <label for="pNDespacha" style="margin-top:2px">Nombre <span class="req">*</span></label>
+      <input type="text" id="pNDespacha" placeholder="Nombre de quien despacha" autocomplete="off" style="margin-bottom:8px">
+      <canvas id="cvDespacha"></canvas>
+      <div class="pie-firma"><span class="punto"></span><span class="estado">Sin firmar</span></div>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2><span class="num">04</span>Autorización</h2>
+    <div class="grid">
+      <div class="col-full">
+        <label for="pAut">Autorizado por</label>
+        <input type="text" id="pAut" placeholder="Nombre de quien autoriza" autocomplete="off">
+      </div>
+      <div class="col-full">
+        <label for="pObs">Observaciones</label>
+        <textarea id="pObs" rows="2" placeholder="Opcional"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="nota">
+    Estos despachos quedan en el Historial y en el Excel igual que los demás, marcados como
+    particulares. No entran al promedio de rendimiento de la flota ni a las desviaciones.
   </div>
 </section>
 
@@ -444,40 +607,104 @@ table.uni input.meta:focus{outline:none;border-color:var(--ink)}
   </div>
 </section>
 
-<!-- ============ UNIDADES ============ -->
+<!-- ============ VEHÍCULOS ============ -->
 <section id="secUni" class="wrap" hidden>
-  <div class="filtros">
-    <div>
-      <label for="uDesde">Desde</label>
-      <input type="date" id="uDesde" onchange="pintarUnidades()">
+
+  <div class="bloque" id="panelEdicion" hidden>
+    <h2><span id="vTitulo">Editar vehículo</span></h2>
+    <p class="ayuda">Corrija los datos de la unidad, o póngale el nombre y la firma de su piloto.</p>
+    <div class="grid">
+      <div>
+        <label for="vTipo">Tipo <span class="req">*</span></label>
+        <select id="vTipo">
+          <option value="PROPIA">Unidad propia</option>
+          <option value="RENTADA">Unidad rentada</option>
+          <option value="VEHICULO">Vehículo</option>
+        </select>
+      </div>
+      <div>
+        <label for="vId">No. de unidad <span class="req">*</span></label>
+        <input type="text" id="vId" placeholder="Ej. 311 o C-006 BPQ" autocomplete="off">
+      </div>
+      <div>
+        <label for="vPlaca">Placa <span class="req">*</span></label>
+        <input type="text" id="vPlaca" placeholder="Ej. C-006 BPQ" autocomplete="off">
+      </div>
+      <div>
+        <label for="vDesc">Tipo de vehículo</label>
+        <input type="text" id="vDesc" placeholder="Ej. 3.5 Ton, 10 Ton, Hino" autocomplete="off">
+      </div>
+      <div>
+        <label for="vOper">Nombre del piloto</label>
+        <input type="text" id="vOper" placeholder="Operador asignado" autocomplete="off">
+      </div>
+      <div>
+        <label for="vRuta">Ruta o zona</label>
+        <input type="text" id="vRuta" placeholder="Opcional" autocomplete="off">
+      </div>
+      <div class="col-full">
+        <label for="vMeta">Meta de rendimiento (km por galón)</label>
+        <input type="number" id="vMeta" step="0.01" min="0" placeholder="Ej. 12.00" inputmode="decimal">
+      </div>
     </div>
-    <div>
-      <label for="uHasta">Hasta</label>
-      <input type="date" id="uHasta" onchange="pintarUnidades()">
+
+    <div class="firma" id="fPiloto">
+      <div class="firma-cab">
+        <span class="firma-rol">Firma del piloto</span>
+        <button class="limpiar" type="button" onclick="limpiarFirma('piloto')">Borrar</button>
+      </div>
+      <canvas id="cPiloto"></canvas>
+      <div class="pie-firma"><span class="punto"></span><span class="estado">Sin firmar</span></div>
     </div>
-    <div>
-      <label for="uFiltro">Mostrar</label>
-      <select id="uFiltro" onchange="pintarUnidades()">
-        <option value="activas">Con despachos en el período</option>
-        <option value="bajo">Solo las que no alcanzan su meta</option>
-        <option value="sinmeta">Solo las que no tienen meta</option>
-        <option value="todas">Toda la flota</option>
-      </select>
+
+    <div class="fila-btn">
+      <button class="acc2" type="button" onclick="guardarVehiculo()"
+              style="background:var(--acento);color:#fff;border-color:var(--acento)">Guardar cambios</button>
+      <button class="acc2" type="button" onclick="cerrarEdicion()">Cancelar</button>
+      <button class="acc2 quitar" type="button" id="vBorrar" onclick="borrarVehiculo()" hidden>Quitar de la flota</button>
     </div>
   </div>
 
-  <div class="totales">
-    <div class="total"><div class="k">Unidades</div><div class="v" id="uTot">0</div></div>
-    <div class="total"><div class="k">Bajo meta</div><div class="v" id="uBajo">0</div></div>
-    <div class="total"><div class="k">Galones de más</div><div class="v" id="uExc">0</div></div>
-  </div>
+  <div class="bloque">
+    <h2>Flota y rendimiento</h2>
+    <div class="filtros" style="margin-top:0">
+      <div>
+        <label for="uDesde">Desde</label>
+        <input type="date" id="uDesde" onchange="pintarUnidades()">
+      </div>
+      <div>
+        <label for="uHasta">Hasta</label>
+        <input type="date" id="uHasta" onchange="pintarUnidades()">
+      </div>
+      <div>
+        <label for="uFiltro">Mostrar</label>
+        <select id="uFiltro" onchange="pintarUnidades()">
+          <option value="todas">Toda la flota</option>
+          <option value="activas">Con despachos en el período</option>
+          <option value="bajo">Solo las que no alcanzan su meta</option>
+          <option value="sinmeta">Solo las que no tienen meta</option>
+          <option value="sinpiloto">Solo las que no tienen piloto</option>
+        </select>
+      </div>
+    </div>
 
-  <div class="wrap-tabla" id="tablaUni"></div>
+    <div class="totales">
+      <div class="total"><div class="k">En la flota</div><div class="v" id="uTot">0</div></div>
+      <div class="total"><div class="k">Bajo meta</div><div class="v" id="uBajo">0</div></div>
+      <div class="total"><div class="k">Galones de más</div><div class="v" id="uExc">0</div></div>
+    </div>
+
+    <div class="wrap-tabla" id="tablaUni"></div>
+
+  </div>
 
   <div class="nota">
-    <b>La meta se puede editar.</b> Escriba el valor en la columna Meta y se guarda solo en este equipo.
-    Las unidades rentadas llegan sin meta: defínala antes de que el control pueda evaluarlas.
-    La columna Rendimiento usa los kilómetros y galones de los despachos del período.
+    <b>Cómo funciona:</b> dele a <b>Editar</b> en cualquier fila y se abre arriba el recuadro para
+    corregir esa unidad. La meta también se puede cambiar directo en la columna Meta, sin abrir nada.
+    Para dar de alta una unidad nueva, use la lista de Unidad en Nuevo despacho.
+    El piloto y su firma quedan pegados a la unidad: al escoger esa unidad en un despacho, la boleta
+    sale con su nombre y su firma, sin tener que escribirlos cada vez.
+    Todo esto se guarda en este equipo.
   </div>
 </section>
 
@@ -580,17 +807,26 @@ function dataFirma(clave){
 
 /* ================= Pestañas ================= */
 function verPestana(cual){
-  ['form','hist','uni','bomba'].forEach(t=>{
+  ['form','hist','veh','uni','bomba'].forEach(t=>{
     $('sec'+t.charAt(0).toUpperCase()+t.slice(1)).hidden = cual!==t;
     $('tab'+t.charAt(0).toUpperCase()+t.slice(1)).setAttribute('aria-selected',cual===t);
   });
   const b=$('btnPrincipal');
   if(cual==='form'){ b.textContent='Guardar despacho'; b.onclick=guardar; }
   else if(cual==='hist'){ b.textContent='Exportar a Excel'; b.onclick=exportarExcel; }
-  else if(cual==='uni'){ b.textContent='Exportar unidades'; b.onclick=exportarUnidades; }
+  else if(cual==='veh'){ b.textContent='Guardar despacho'; b.onclick=guardarDespachoParticular; }
+  else if(cual==='uni'){ b.textContent='Exportar la flota a Excel'; b.onclick=exportarUnidades; }
   else { b.textContent='Cerrar y firmar el turno'; b.onclick=guardarBombaDia; }
   if(cual==='hist')pintarHistorial();
-  if(cual==='uni')pintarUnidades();
+  if(cual==='veh'){
+    setTimeout(()=>{
+      ['vRecibe','vDespacha'].forEach(k=>{ if(firmas[k]&&firmas[k].ajustar) firmas[k].ajustar(); });
+    },60);
+  }
+  if(cual==='uni'){
+    setTimeout(()=>{ if(firmas.piloto&&firmas.piloto.ajustar) firmas.piloto.ajustar(); },60);
+    pintarUnidades();
+  }
   if(cual==='bomba'){
     // el lienzo se mide mal mientras la pestaña está oculta: hay que re-medirlo al mostrarla
     setTimeout(()=>{ if(firmas.turno&&firmas.turno.ajustar) firmas.turno.ajustar(); cargarBombaDia(); },60);
@@ -632,7 +868,7 @@ function guardar(){
     fecha:$('fecha').value,hora:$('hora').value,
     ruta:'',vehiculo:a.id,
     combustible:$('combustible').value,
-    piloto:'',
+    piloto:operadorDe(a.id),centro:'',particular:false,
     galones:num($('galones').value),km:num($('km').value),
     kmAnterior:a.kmA,kmRecorridos:a.rec,meta:a.meta,
     galAutorizados:Math.round(a.aut*100)/100,
@@ -684,48 +920,82 @@ function limpiarFormulario(){
   ['galones','km','kmAnterior','vehiculoOtra','motivoExc','obs']
     .forEach(id=>{$(id).value='';$(id).classList.remove('error');});
   $('vehiculo').value='';$('vehiculo').classList.remove('error');
-  $('cajaOtra').hidden=true;$('cajaMotivo').hidden=true;
+  $('cajaOtra').hidden=true;$('cajaMotivo').hidden=true;$('cajaAlta').hidden=true;
+  $('pilotoAsig').textContent='';
   calcularAutorizacion();
   $('hora').value=horaAhora();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
 /* ================= Flota y autorización por rendimiento ================= */
+function clave(v){ return String(v||'').trim().toUpperCase().replace(/\s+/g,''); }
+
 // Tolerancia sobre los galones autorizados antes de marcar el despacho como excedido
 const TOLERANCIA = 0.10;
 
-const FLOTA=[{"id": "224", "placa": "C223BTX", "tipo": "PROPIA", "linea": "HINO", "seg": "AUTOVENTA", "prov": "", "meta": 10.5}, {"id": "221", "placa": "C609BQZ", "tipo": "PROPIA", "linea": "HINO", "seg": "AUTOVENTA", "prov": "", "meta": 10.0}, {"id": "405", "placa": "C808BQF", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "402", "placa": "C308BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "403", "placa": "C317BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 9.5}, {"id": "404", "placa": "C310BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 10.0}, {"id": "294", "placa": "C415BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 20.0}, {"id": "295", "placa": "C416BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 20.0}, {"id": "310", "placa": "C666BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 13.0}, {"id": "311", "placa": "C667BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 12.5}, {"id": "312", "placa": "C668BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "313", "placa": "C669BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 12.5}, {"id": "314", "placa": "C670BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 12.6}, {"id": "315", "placa": "C671BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 13.0}, {"id": "316", "placa": "C617BYW", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "368", "placa": "C245BNS", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 10.0}, {"id": "369", "placa": "C695BNT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 10.0}, {"id": "371", "placa": "C545BPN", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 15.0}, {"id": "375", "placa": "C844BNZ", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 10.0}, {"id": "376", "placa": "C842BNZ", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 9.0}, {"id": "377", "placa": "C304BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 12.0}, {"id": "378", "placa": "C311BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 13.0}, {"id": "379", "placa": "C305BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 10.0}, {"id": "380", "placa": "C318BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "381", "placa": "C307BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "382", "placa": "C372BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 10.0}, {"id": "388", "placa": "C365BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "390", "placa": "C359BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 12.0}, {"id": "392", "placa": "C376BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "454", "placa": "C857BNZ", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "206", "placa": "C906BRL", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 11.85}, {"id": "428", "placa": "C670BQZ", "tipo": "RENTADA", "linea": "Mercedes Benz", "seg": "PREVENTA", "prov": "", "meta": 12.0}, {"id": "384", "placa": "C380BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.85}, {"id": "12", "placa": "C363BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0}, {"id": "374", "placa": "C849BNZ", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 12.0}, {"id": "C-197BQZ", "placa": "C-197 BQZ", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_JULIO BARRERA", "meta": null}, {"id": "C-877BRJ", "placa": "C-877 BRJ", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_JOBY ORTEGA", "meta": null}, {"id": "C-272BQC", "placa": "C-272 BQC", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_JUAN CARLOS TINEY", "meta": null}, {"id": "C-414BYM", "placa": "C-414 BYM", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_HENRY SANTOS", "meta": null}, {"id": "C-608BQF", "placa": "C-608 BQF", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_JOSÉ LOPRETO", "meta": null}, {"id": "C-526BZJ", "placa": "C-526 BZJ", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "DUKE", "meta": null}, {"id": "C-916BZL", "placa": "C-916 BZL", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_RONALDO CUNEN", "meta": null}, {"id": "C-764BXS", "placa": "C-764 BXS", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV_KEVIN LOPEZ", "meta": null}, {"id": "C-933BYB", "placa": "C-933 BYB", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "BV", "meta": null}, {"id": "C-657BYJ", "placa": "C-657 BYJ", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "DUKE", "meta": null}, {"id": "C-482BZF", "placa": "C-482 BZF", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "DUKE", "meta": null}, {"id": "C-006BPQ", "placa": "C-006 BPQ", "tipo": "RENTADA", "linea": "", "seg": "RENTADA", "prov": "", "meta": null}];
+const FLOTA=[{"id": "224", "placa": "C223BTX", "tipo": "PROPIA", "linea": "HINO", "seg": "AUTOVENTA", "prov": "", "meta": 10.5, "oper": "", "ruta": ""}, {"id": "221", "placa": "C609BQZ", "tipo": "PROPIA", "linea": "HINO", "seg": "AUTOVENTA", "prov": "", "meta": 10.0, "oper": "", "ruta": ""}, {"id": "405", "placa": "C808BQF", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0, "oper": "", "ruta": ""}, {"id": "402", "placa": "C308BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0, "oper": "", "ruta": ""}, {"id": "403", "placa": "C317BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 9.5, "oper": "", "ruta": ""}, {"id": "404", "placa": "C310BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 10.0, "oper": "", "ruta": ""}, {"id": "294", "placa": "C415BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 20.0, "oper": "", "ruta": ""}, {"id": "295", "placa": "C416BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 20.0, "oper": "", "ruta": ""}, {"id": "310", "placa": "C666BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 13.0, "oper": "", "ruta": ""}, {"id": "311", "placa": "C667BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 12.5, "oper": "", "ruta": ""}, {"id": "312", "placa": "C668BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 11.0, "oper": "", "ruta": ""}, {"id": "313", "placa": "C669BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 12.5, "oper": "", "ruta": ""}, {"id": "314", "placa": "C670BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 12.6, "oper": "", "ruta": ""}, {"id": "315", "placa": "C671BYT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 13.0, "oper": "", "ruta": ""}, {"id": "316", "placa": "C617BYW", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 11.0, "oper": "", "ruta": ""}, {"id": "368", "placa": "C245BNS", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 10.0, "oper": "", "ruta": ""}, {"id": "369", "placa": "C695BNT", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 10.0, "oper": "", "ruta": ""}, {"id": "371", "placa": "C545BPN", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 15.0, "oper": "", "ruta": ""}, {"id": "375", "placa": "C844BNZ", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 10.0, "oper": "", "ruta": ""}, {"id": "376", "placa": "C842BNZ", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 9.0, "oper": "", "ruta": ""}, {"id": "377", "placa": "C304BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 12.0, "oper": "", "ruta": ""}, {"id": "378", "placa": "C311BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 13.0, "oper": "", "ruta": ""}, {"id": "379", "placa": "C305BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 10.0, "oper": "", "ruta": ""}, {"id": "380", "placa": "C318BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0, "oper": "", "ruta": ""}, {"id": "381", "placa": "C307BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0, "oper": "", "ruta": ""}, {"id": "382", "placa": "C372BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 10.0, "oper": "", "ruta": ""}, {"id": "388", "placa": "C365BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0, "oper": "", "ruta": ""}, {"id": "390", "placa": "C359BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 12.0, "oper": "", "ruta": ""}, {"id": "392", "placa": "C376BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0, "oper": "", "ruta": ""}, {"id": "454", "placa": "C857BNZ", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 11.0, "oper": "", "ruta": ""}, {"id": "206", "placa": "C906BRL", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 11.85, "oper": "", "ruta": ""}, {"id": "384", "placa": "C380BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.85, "oper": "", "ruta": ""}, {"id": "12", "placa": "C363BNM", "tipo": "PROPIA", "linea": "Isuzu", "seg": "PREVENTA", "prov": "", "meta": 11.0, "oper": "", "ruta": ""}, {"id": "374", "placa": "C849BNZ", "tipo": "PROPIA", "linea": "Hino", "seg": "PREVENTA", "prov": "", "meta": 12.0, "oper": "", "ruta": ""}, {"id": "C-197BQZ", "placa": "C-197 BQZ", "tipo": "RENTADA", "linea": "3.5 Ton", "seg": "RENTADA", "prov": "BV_JULIO BARRERA", "meta": 20.0, "oper": "BV_JULIO BARRERA", "ruta": ""}, {"id": "C-877BRJ", "placa": "C-877 BRJ", "tipo": "RENTADA", "linea": "3.5 Ton", "seg": "RENTADA", "prov": "BV_JOBY ORTEGA", "meta": 20.0, "oper": "BV_JOBY ORTEGA", "ruta": ""}, {"id": "C-272BQC", "placa": "C-272 BQC", "tipo": "RENTADA", "linea": "3.5 Ton", "seg": "RENTADA", "prov": "BV_JUAN CARLOS TINEY", "meta": 20.0, "oper": "BV_JUAN CARLOS TINEY", "ruta": ""}, {"id": "C-414BYM", "placa": "C-414 BYM", "tipo": "RENTADA", "linea": "3.5 Ton", "seg": "RENTADA", "prov": "BV_HENRY SANTOS", "meta": 20.0, "oper": "BV_HENRY SANTOS", "ruta": ""}, {"id": "C-608BQF", "placa": "C-608 BQF", "tipo": "RENTADA", "linea": "3.5 Ton", "seg": "RENTADA", "prov": "BV_JOSÉ LOPRETO", "meta": 20.0, "oper": "BV_JOSÉ LOPRETO", "ruta": ""}, {"id": "C-526BZJ", "placa": "C-526 BZJ", "tipo": "RENTADA", "linea": "10 Ton", "seg": "RENTADA", "prov": "DUKE", "meta": 20.0, "oper": "DUKE", "ruta": ""}, {"id": "C-916BZL", "placa": "C-916 BZL", "tipo": "RENTADA", "linea": "3.5 Ton", "seg": "RENTADA", "prov": "BV_RONALDO CUNEN", "meta": 20.0, "oper": "BV_RONALDO CUNEN", "ruta": ""}, {"id": "C-764BXS", "placa": "C-764 BXS", "tipo": "RENTADA", "linea": "3.5 Ton", "seg": "RENTADA", "prov": "BV_KEVIN LOPEZ", "meta": 11.0, "oper": "BV_KEVIN LOPEZ", "ruta": ""}, {"id": "C-933BYB", "placa": "C-933 BYB", "tipo": "RENTADA", "linea": "3.5 Ton", "seg": "RENTADA", "prov": "BV", "meta": 20.0, "oper": "BV", "ruta": ""}, {"id": "C-657BYJ", "placa": "C-657 BYJ", "tipo": "RENTADA", "linea": "10 Ton", "seg": "RENTADA", "prov": "DUKE", "meta": 20.0, "oper": "DUKE", "ruta": ""}, {"id": "C-482BZF", "placa": "C-482 BZF", "tipo": "RENTADA", "linea": "10 Ton", "seg": "RENTADA", "prov": "DUKE", "meta": 20.0, "oper": "DUKE", "ruta": ""}, {"id": "428", "placa": "428", "tipo": "RENTADA", "linea": "10 Ton", "seg": "RENTADA", "prov": "", "meta": 20.0, "oper": "", "ruta": ""}, {"id": "C-006BPQ", "placa": "C-006 BPQ", "tipo": "RENTADA", "linea": "10 Ton", "seg": "RENTADA", "prov": "", "meta": 20.0, "oper": "", "ruta": ""}];
 
 // Rendimiento observado en diciembre, solo como referencia para las unidades sin meta
 const REND_REF={"C-764BXS": 23.2, "C-414BYM": 29.17, "C-916BZL": 20.62, "C-526BZJ": 1.0, "C-272BQC": 26.13, "C-608BQF": 10.65, "C-877BRJ": 25.65, "C-197BQZ": 13.68, "428": 12.57};
 
 const KM_INICIAL={"221": {"km": 302378, "fecha": "2026-12-11"}, "402": {"km": 277438, "fecha": "2026-12-11"}, "404": {"km": 1178, "fecha": "2026-12-11"}, "405": {"km": 350039, "fecha": "2026-12-11"}, "294": {"km": 79662, "fecha": "2026-12-11"}, "295": {"km": 53349, "fecha": "2026-12-11"}, "310": {"km": 56683, "fecha": "2026-12-11"}, "311": {"km": 87552, "fecha": "2026-12-11"}, "312": {"km": 82132, "fecha": "2026-12-11"}, "313": {"km": 81077, "fecha": "2026-12-11"}, "314": {"km": 81455, "fecha": "2026-12-11"}, "315": {"km": 86190, "fecha": "2026-12-11"}, "316": {"km": 76402, "fecha": "2026-12-11"}, "368": {"km": 191407, "fecha": "2026-12-11"}, "369": {"km": 10540, "fecha": "2026-12-11"}, "371": {"km": 305654, "fecha": "2026-12-11"}, "374": {"km": 364662, "fecha": "2026-12-11"}, "375": {"km": 277591, "fecha": "2026-12-11"}, "376": {"km": 4014, "fecha": "2026-12-11"}, "378": {"km": 382561, "fecha": "2026-12-11"}, "379": {"km": 24288, "fecha": "2026-12-11"}, "380": {"km": 54964, "fecha": "2026-12-11"}, "381": {"km": 379490, "fecha": "2026-12-11"}, "382": {"km": 390380, "fecha": "2026-12-11"}, "384": {"km": 301931, "fecha": "2026-12-11"}, "390": {"km": 268195, "fecha": "2026-12-11"}, "392": {"km": 341801, "fecha": "2026-12-11"}, "428": {"km": 270083, "fecha": "2026-12-05"}, "206": {"km": 282643, "fecha": "2026-12-11"}, "12": {"km": 343634, "fecha": "2026-12-11"}, "C-197BQZ": {"km": 165613, "fecha": "2026-12-08"}, "C-877BRJ": {"km": 141069, "fecha": "2026-12-08"}, "C-272BQC": {"km": 181344, "fecha": "2026-12-08"}, "C-414BYM": {"km": 65043, "fecha": "2026-12-08"}, "C-916BZL": {"km": 59842, "fecha": "2026-12-08"}, "C-608BQF": {"km": 145962, "fecha": "2026-12-08"}, "C-966BPX": {"km": 62581, "fecha": "2026-12-02"}, "C-764BXS": {"km": 107823, "fecha": "2026-12-07"}, "C-526BZJ": {"km": 43885, "fecha": "2026-12-08"}};
 
-// Metas que el usuario ajusta desde la pestaña Unidades
-const CLAVE_METAS = 'cbc_metas_unidades_v1';
-let metasPropias = {};
-function cargarMetas(){
-  try{ metasPropias = JSON.parse(localStorage.getItem(CLAVE_METAS) || '{}'); }
-  catch(e){ metasPropias = {}; }
+// Lo que el usuario agrega o corrige desde la pestaña Vehículos.
+// Guarda solo los cambios: la flota de fábrica queda intacta.
+const CLAVE_VEH = 'cbc_vehiculos_v1';
+const CLAVE_METAS = 'cbc_metas_unidades_v1';   // versión anterior, solo metas
+let vehiculos = {};
+function cargarVehiculos(){
+  try{ vehiculos = JSON.parse(localStorage.getItem(CLAVE_VEH) || '{}'); }
+  catch(e){ vehiculos = {}; }
+  // Rescata las metas que se hayan escrito con la versión anterior
+  try{
+    const viejas = JSON.parse(localStorage.getItem(CLAVE_METAS) || '{}');
+    Object.keys(viejas).forEach(id=>{
+      if(!vehiculos[id]) vehiculos[id] = {};
+      if(vehiculos[id].meta == null) vehiculos[id].meta = Number(viejas[id]);
+    });
+  }catch(e){}
 }
-function guardarMetas(){
-  try{ localStorage.setItem(CLAVE_METAS, JSON.stringify(metasPropias)); }catch(e){}
+function guardarVehiculos(){
+  try{ localStorage.setItem(CLAVE_VEH, JSON.stringify(vehiculos)); }catch(e){}
+}
+// La flota tal como está hoy: la de fábrica más los cambios y las altas del usuario
+function flotaActual(){
+  const base = FLOTA
+    .map(u => vehiculos[u.id] ? Object.assign({}, u, vehiculos[u.id]) : u)
+    .filter(u => !u.borrado);
+  const dentro = new Set(FLOTA.map(u => u.id));
+  Object.keys(vehiculos).forEach(id=>{
+    const v = vehiculos[id];
+    if(dentro.has(id) || v.borrado || !v.placa) return;
+    base.push(Object.assign({id:id, placa:'', tipo:'PROPIA', linea:'', seg:'',
+                             prov:'', meta:0, oper:'', ruta:''}, v));
+  });
+  return base;
 }
 function unidadPorId(id){
   if(!id) return null;
-  const k = String(id).trim().toUpperCase().replace(/\s+/g,'');
-  return FLOTA.find(u => u.id.toUpperCase().replace(/\s+/g,'') === k
-                      || u.placa.toUpperCase().replace(/\s+/g,'') === k) || null;
+  const k = clave(id);
+  return flotaActual().find(u => clave(u.id) === k || clave(u.placa) === k) || null;
 }
 function metaDe(id){
-  if(metasPropias[id] != null) return Number(metasPropias[id]);
   const u = unidadPorId(id);
   return u && u.meta ? Number(u.meta) : 0;
 }
+function operadorDe(id){
+  const u = unidadPorId(id);
+  return u ? (u.oper || '') : '';
+}
+function firmaPilotoDe(id){
+  const u = unidadPorId(id);
+  return u ? (u.firma || '') : '';
+}
 function etiquetaUnidad(u){
-  return u.tipo === 'PROPIA'
-    ? u.id + ' · ' + u.placa + (u.linea ? ' · ' + u.linea : '')
-    : u.placa + (u.prov ? ' · ' + u.prov : '');
+  const cola = u.tipo === 'PROPIA' ? (u.linea || '') : (u.prov || u.linea || '');
+  const cab = (u.tipo === 'PROPIA' || clave(u.id) !== clave(u.placa))
+            ? u.id + ' · ' + u.placa : u.placa;
+  return cab + (cola ? ' · ' + cola : '');
 }
 // Todos los registros conocidos: los de este equipo y los de la nube
 function todosLosRegistros(){
@@ -763,12 +1033,68 @@ function kmAnteriorDe(id){
   if(base) return {km:base.km, origen:'Control de combustible al '+(base.fecha||'')};
   return {km:'', origen:'Esta unidad no tiene lectura previa. Escríbala a mano con Corregir.'};
 }
+/* ---- Alta rápida desde la lista del despacho ---- */
+function abrirAltaRapida(tipo){
+  $('cajaAlta').hidden = false;
+  $('cajaOtra').hidden = true;
+  $('cajaAlta').dataset.tipo = tipo;
+  $('aTitulo').textContent = tipo === 'PROPIA'  ? 'Nueva unidad propia'
+                           : tipo === 'RENTADA' ? 'Nueva unidad rentada'
+                                                : 'Nuevo vehículo particular';
+  ['aId','aPlaca','aDesc','aOper','aMeta'].forEach(id=>{
+    $(id).value=''; $(id).classList.remove('error');
+  });
+  $('aMetaCaja').hidden = (tipo === 'VEHICULO');
+  $('aId').focus();
+  $('cajaAlta').scrollIntoView({block:'center',behavior:'smooth'});
+}
+function cancelarAltaRapida(){
+  $('cajaAlta').hidden = true;
+  $('vehiculo').value = '';
+  alSeleccionarUnidad();
+}
+function guardarAltaRapida(){
+  const tipo  = $('cajaAlta').dataset.tipo || 'PROPIA';
+  const id    = $('aId').value.trim().toUpperCase();
+  const placa = $('aPlaca').value.trim().toUpperCase();
+  let falta = null;
+  [['aId',id,'No. de unidad'],['aPlaca',placa,'Placa']].forEach(([campo,val,nom])=>{
+    if(!val){ $(campo).classList.add('error'); if(!falta) falta=[campo,nom]; }
+    else $(campo).classList.remove('error');
+  });
+  if(falta){ $(falta[0]).focus(); aviso('Falta completar: '+falta[1],'mal'); return; }
+  if(flotaActual().some(u => clave(u.id) === clave(id))){
+    $('aId').classList.add('error');
+    aviso(id+' ya está en la flota. Búsquela en la lista.','mal'); return;
+  }
+  vehiculos[id] = {id:id, placa:placa, tipo:tipo, linea:$('aDesc').value.trim(),
+                   oper:$('aOper').value.trim(), ruta:'',
+                   meta: tipo==='VEHICULO' ? 0 : num($('aMeta').value),
+                   firma:'', seg:'', prov:''};
+  guardarVehiculos();
+  llenarSelectorUnidades();
+  $('cajaAlta').hidden = true;
+  $('vehiculo').value = id;
+  alSeleccionarUnidad();
+  aviso('Agregada a la flota · '+id,'ok');
+}
+
 function alSeleccionarUnidad(){
+  const sel = $('vehiculo').value;
+  if(sel.indexOf('NUEVA_') === 0){ abrirAltaRapida(sel.slice(6)); return; }
+  $('cajaAlta').hidden = true;
   const esOtra = $('vehiculo').value === 'OTRA';
   $('cajaOtra').hidden = !esOtra;
   if(!esOtra) $('vehiculoOtra').value = '';
   $('vehiculo').classList.remove('error');
-  const r = kmAnteriorDe(unidadActual());
+  const id0 = unidadActual();
+  const u0 = unidadPorId(id0);
+  const pa = $('pilotoAsig');
+  if(u0 && u0.oper) pa.innerHTML = 'Piloto: <b>'+u0.oper.replace(/</g,'&lt;')+'</b>'+
+    (u0.firma ? ' · firma registrada' : ' · sin firma registrada');
+  else if(id0) pa.innerHTML = 'Esta unidad no tiene piloto asignado. Se le pone en la pestaña Vehículos.';
+  else pa.textContent = '';
+  const r = kmAnteriorDe(id0);
   const campo = $('kmAnterior');
   campo.value = r.km;
   campo.readOnly = true;
@@ -906,10 +1232,10 @@ function pintarHistorial(){
   return `
     <div class="registro">
       <div class="registro-cab">
-        <span class="registro-id">${r.vehiculo}${r.ruta?' · Ruta '+r.ruta:''}</span>
+        <span class="registro-id">${r.vehiculo}${r.particular?' <span class="et-tipo vehiculo">particular</span>':''}</span>
         <span class="registro-hora">${r.fecha} ${r.hora}</span>
       </div>
-      ${r.piloto?`<div style="font-size:13px;color:var(--ink-2);margin-top:2px">${r.piloto}</div>`:''}
+      ${(r.piloto||operadorDe(r.vehiculo))?`<div style="font-size:13px;color:var(--ink-2);margin-top:2px">${r.piloto||operadorDe(r.vehiculo)}</div>`:''}
       <div class="registro-datos">
         <div class="dato"><div class="k">Galones</div><div class="v">${fmt(r.galones,2)}</div></div>
         <div class="dato"><div class="k">Kilometraje</div><div class="v">${fmt(r.km,0)}</div></div>
@@ -937,13 +1263,13 @@ function borrar(id){
 /* ================= Rendimiento de cada despacho ================= */
 // Los despachos guardados antes de este cálculo no traen km recorridos ni meta.
 // Se deducen comparando cada uno con el despacho anterior de la misma unidad.
-function clave(v){ return String(v||'').trim().toUpperCase().replace(/\s+/g,''); }
 function enriquecidos(){
   const todos = todosLosRegistros().slice()
     .sort((a,b)=>((a.fecha||'')+(a.hora||'')).localeCompare((b.fecha||'')+(b.hora||'')));
   const ultimoKm = {}, salida = {};
   todos.forEach(r=>{
     const k = clave(r.vehiculo);
+    if(r.particular){ salida[r.id]={kmA:0,rec:0,meta:0,aut:0,rend:0,exc:0,deducido:false}; return; }
     const km = num(r.km);
     const gal = num(r.galones);
     const meta = num(r.meta) || metaDe(r.vehiculo);
@@ -974,6 +1300,56 @@ function enriquecidos(){
     if(km > 0) ultimoKm[k] = km;
   });
   return salida;
+}
+
+/* ================= Despacho a vehículos particulares ================= */
+function guardarDespachoParticular(){
+  const campos=[['pFecha','Fecha'],['pHora','Hora'],['pId','ID de vehículo'],
+    ['pPiloto','Nombre del piloto'],['pGal','Galones despachados'],
+    ['pKm','Kilometraje del vehículo'],['pNRecibe','Nombre de quien recibe'],
+    ['pNDespacha','Nombre de quien despacha']];
+  let falta=null;
+  campos.forEach(([id,nom])=>{
+    const el=$(id);
+    if(!el.value.trim()){ el.classList.add('error'); if(!falta) falta=[el,nom]; }
+    else el.classList.remove('error');
+  });
+  if(falta){
+    falta[0].scrollIntoView({block:'center',behavior:'smooth'});
+    aviso('Falta completar: '+falta[1],'mal'); return;
+  }
+  if(!firmas.vRecibe.pintada||!firmas.vDespacha.pintada){
+    const f=!firmas.vRecibe.pintada?firmas.vRecibe:firmas.vDespacha;
+    f.canvas.classList.add('error');
+    f.canvas.scrollIntoView({block:'center',behavior:'smooth'});
+    aviso('Faltan las firmas de quien recibe y quien despacha','mal'); return;
+  }
+  const r={
+    id:Date.now(),
+    fecha:$('pFecha').value,hora:$('pHora').value,ruta:'',
+    vehiculo:$('pId').value.trim().toUpperCase(),
+    centro:$('pCentro').value.trim(),combustible:$('pComb').value,
+    piloto:$('pPiloto').value.trim(),
+    galones:num($('pGal').value),km:num($('pKm').value),
+    kmAnterior:0,kmRecorridos:0,meta:0,galAutorizados:0,excedente:0,rendTramo:0,
+    estadoAut:'particular',motivoExc:'',particular:true,tipoVeh:$('pTipo').value,
+    nRecibe:$('pNRecibe').value.trim(),nDespacha:$('pNDespacha').value.trim(),nCos:'',
+    autorizado:$('pAut').value.trim(),obs:$('pObs').value.trim(),
+    firmaRecibe:dataFirma('vRecibe'),firmaDespacha:dataFirma('vDespacha'),firmaCos:''
+  };
+  registros.push(r);persistir();
+  limpiarDespachoParticular();
+  actualizarContador();
+  aviso('Despacho guardado · '+r.vehiculo+' · '+fmt(r.galones,2)+' gal','ok');
+  enviarASheets(r);
+}
+function limpiarDespachoParticular(){
+  ['pId','pCentro','pPiloto','pGal','pKm','pNRecibe','pNDespacha','pObs']
+    .forEach(id=>{$(id).value='';$(id).classList.remove('error');});
+  $('pTipo').value='VEHICULO';
+  $('pHora').value=horaAhora();
+  limpiarFirma('vRecibe');limpiarFirma('vDespacha');
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 
 /* ================= Cierre de turno ================= */
@@ -1103,7 +1479,7 @@ function resumenUnidades(){
     const sello=(r.fecha||'')+(r.hora||'');
     if(sello>a.ultFecha){a.ultFecha=sello;a.ultKm=num(r.km);}
   });
-  return FLOTA.map(u=>{
+  return flotaActual().map(u=>{
     const k=clave(u.id), k2=clave(u.placa);
     const a=acum[k]||acum[k2]||{desp:0,gal:0,km:0,exc:0,ultKm:0};
     const meta=metaDe(u.id);
@@ -1119,9 +1495,10 @@ function pintarUnidades(){
   if(f==='activas')      lista=todo.filter(x=>x.desp>0);
   else if(f==='bajo')    lista=todo.filter(x=>x.desv!=null&&x.desv<0);
   else if(f==='sinmeta') lista=todo.filter(x=>!x.meta);
+  else if(f==='sinpiloto') lista=todo.filter(x=>!x.u.oper);
 
   const act=todo.filter(x=>x.desp>0);
-  $('uTot').textContent=act.length;
+  $('uTot').textContent=todo.length;
   $('uBajo').textContent=act.filter(x=>x.desv!=null&&x.desv<0).length;
   $('uExc').textContent=fmt(todo.reduce((s,x)=>s+x.exc,0),1);
 
@@ -1135,17 +1512,23 @@ function pintarUnidades(){
     return a.desv-b.desv;
   });
   $('tablaUni').innerHTML='<table class="uni">'+
-    '<tr><th>Unidad</th><th>Tipo</th><th style="text-align:right">Meta</th>'+
+    '<tr><th>Unidad</th><th>Tipo</th><th>Piloto</th><th style="text-align:right">Meta</th>'+
     '<th style="text-align:right">Despachos</th><th style="text-align:right">Km</th>'+
     '<th style="text-align:right">Galones</th><th style="text-align:right">Rendimiento</th>'+
-    '<th style="text-align:right">Desviación</th><th style="text-align:right">Último km</th></tr>'+
+    '<th style="text-align:right">Desviación</th><th style="text-align:right">Último km</th>'+
+    '<th></th></tr>'+
     lista.map(x=>{
       const col=x.desv==null?'':(x.desv<0?'var(--rojo)':'#1f7a4d');
-      return '<tr>'+
-      '<td><b>'+(x.u.tipo==='PROPIA'?x.u.id:x.u.placa)+'</b>'+
-        '<div style="font-size:11px;color:var(--ink-2)">'+
-        (x.u.tipo==='PROPIA'?x.u.placa+(x.u.linea?' · '+x.u.linea:''):(x.u.prov||'—'))+'</div></td>'+
-      '<td><span class="et-tipo '+(x.u.tipo==='PROPIA'?'propia':'rentada')+'">'+x.u.tipo+'</span></td>'+
+      const esc=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+      const sub=x.u.tipo==='PROPIA'?esc(x.u.placa)+(x.u.linea?' · '+esc(x.u.linea):'')
+                                   :esc(x.u.linea||x.u.prov||'—');
+      const clase=x.u.tipo==='PROPIA'?'propia':(x.u.tipo==='RENTADA'?'rentada':'vehiculo');
+      return '<tr'+(editando===x.u.id?' class="editando"':'')+'>'+
+      '<td><b>'+esc(x.u.tipo==='PROPIA'?x.u.id:x.u.placa)+'</b>'+
+        '<div style="font-size:11px;color:var(--ink-2)">'+sub+'</div></td>'+
+      '<td><span class="et-tipo '+clase+'">'+x.u.tipo+'</span></td>'+
+      '<td>'+(x.u.oper?esc(x.u.oper):'<span style="color:#b8b8b8">sin piloto</span>')+
+        (x.u.firma?' <span class="et-tipo et-firma">firma</span>':'')+'</td>'+
       '<td class="num"><input class="meta" type="number" step="0.01" min="0" value="'+(x.meta||'')+'"'+
         ' placeholder="'+(x.ref?fmt(x.ref,1):'—')+'"'+
         ' onchange="fijarMeta(\''+x.u.id+'\',this.value)"></td>'+
@@ -1155,14 +1538,138 @@ function pintarUnidades(){
       '<td class="num" style="color:'+col+';font-weight:600">'+(x.rend?fmt(x.rend,2):'—')+'</td>'+
       '<td class="num" style="color:'+col+'">'+(x.desv!=null?(x.desv>0?'+':'')+fmt(x.desv,2):'—')+'</td>'+
       '<td class="num">'+(x.ultKm?fmt(x.ultKm,0):'—')+'</td>'+
+      '<td><button class="acc" type="button" onclick="editarVehiculo(\''+x.u.id.replace(/'/g,"\\'")+'\')">Editar</button></td>'+
       '</tr>';
     }).join('')+'</table>';
 }
+// ---- Alta y edición de vehículos ----
+let editando = null;   // id que se está editando, o null si es un alta
+
+function cerrarEdicion(){
+  editando = null;
+  ['vId','vPlaca','vDesc','vOper','vRuta','vMeta'].forEach(id=>{
+    $(id).value=''; $(id).classList.remove('error');
+  });
+  $('vTipo').value='PROPIA';
+  $('vBorrar').hidden = true;
+  limpiarFirma('piloto');
+  $('panelEdicion').hidden = true;
+  pintarUnidades();
+}
+function editarVehiculo(id){
+  const u = unidadPorId(id);
+  if(!u) return;
+  editando = u.id;
+  $('panelEdicion').hidden = false;
+  setTimeout(()=>{ if(firmas.piloto&&firmas.piloto.ajustar) firmas.piloto.ajustar(); },60);
+  $('vTitulo').textContent = 'Editando ' + (u.id === u.placa ? u.placa : u.id + ' · ' + u.placa);
+  $('vTipo').value  = u.tipo || 'PROPIA';
+  $('vId').value    = u.id || '';
+  $('vPlaca').value = u.placa || '';
+  $('vDesc').value  = u.linea || '';
+  $('vOper').value  = u.oper || '';
+  $('vRuta').value  = u.ruta || '';
+  $('vMeta').value  = u.meta || '';
+  $('vBorrar').hidden = false;
+  limpiarFirma('piloto');
+  if(u.firma) dibujarFirmaGuardada('piloto', u.firma);
+  pintarUnidades();
+  $('panelEdicion').scrollIntoView({block:'start',behavior:'smooth'});
+}
+function guardarVehiculo(){
+  const id = $('vId').value.trim().toUpperCase();
+  const placa = $('vPlaca').value.trim().toUpperCase();
+  let falta = null;
+  [['vId',id,'No. de unidad'],['vPlaca',placa,'Placa']].forEach(([campo,val,nom])=>{
+    if(!val){ $(campo).classList.add('error'); if(!falta) falta=[campo,nom]; }
+    else $(campo).classList.remove('error');
+  });
+  if(falta){
+    $(falta[0]).scrollIntoView({block:'center',behavior:'smooth'});
+    aviso('Falta completar: '+falta[1],'mal'); return;
+  }
+  // Al cambiar el número de unidad, el registro viejo se retira
+  const choque = flotaActual().find(u => clave(u.id)===clave(id) && u.id!==editando);
+  if(choque){
+    $('vId').classList.add('error');
+    aviso(choque.id+' ya está en la flota. Búsquela abajo y dele Editar.','mal');
+    // Deja la fila marcada en la tabla para que sea fácil encontrarla
+    editando=null; pintarUnidades();
+    const fila=[...document.querySelectorAll('#tablaUni tr')]
+      .find(t=>t.textContent.indexOf(choque.placa)>=0||t.textContent.indexOf(choque.id)>=0);
+    if(fila){ fila.classList.add('editando'); fila.scrollIntoView({block:'center',behavior:'smooth'}); }
+    return;
+  }
+  if(editando && editando !== id && vehiculos[editando]) delete vehiculos[editando];
+
+  const base = FLOTA.find(u => u.id === id) || {};
+  const firma = firmas.piloto.pintada ? dataFirma('piloto')
+              : (vehiculos[id] ? vehiculos[id].firma : (unidadPorId(id)||{}).firma) || '';
+  vehiculos[id] = {
+    id:id, placa:placa, tipo:$('vTipo').value,
+    linea:$('vDesc').value.trim(), oper:$('vOper').value.trim(),
+    ruta:$('vRuta').value.trim(), meta:num($('vMeta').value),
+    firma:firma, seg:base.seg||'', prov:base.prov||''
+  };
+  guardarVehiculos();
+  aviso((editando?'Vehículo actualizado · ':'Vehículo agregado · ')+id,'ok');
+  editando = id;
+  $('vTitulo').textContent = 'Editando ' + (id===placa ? placa : id+' · '+placa);
+  $('vBorrar').hidden = false;
+  llenarSelectorUnidades();
+  calcularAutorizacion();
+  cerrarEdicion();
+}
+function borrarVehiculo(){
+  if(!editando) return;
+  if(!confirm('¿Quitar '+editando+' de la flota? Los despachos ya registrados no se borran.')) return;
+  const deFabrica = FLOTA.some(u => u.id === editando);
+  vehiculos[editando] = deFabrica ? Object.assign({}, vehiculos[editando]||{}, {borrado:true}) : undefined;
+  if(!deFabrica) delete vehiculos[editando];
+  guardarVehiculos();
+  aviso(editando+' quitado de la flota');
+  cerrarEdicion();
+  llenarSelectorUnidades();
+  calcularAutorizacion();
+}
+// Vuelve a armar la lista desplegable de unidades del formulario de despacho
+function llenarSelectorUnidades(){
+  const sel = $('vehiculo'), antes = sel.value;
+  sel.innerHTML = '<option value="">Seleccione…</option>';
+  // El desplegable del despacho solo trae flota: los particulares van en su pestaña
+  const flota = flotaActual();
+  [['PROPIA','Flota propia'],['RENTADA','Unidades rentadas']]
+    .forEach(([t,titulo])=>{
+      const dela = flota.filter(u=>u.tipo===t);
+      if(!dela.length) return;
+      const g = document.createElement('optgroup'); g.label = titulo;
+      dela.forEach(u=>{
+        const o = document.createElement('option');
+        o.value = u.id; o.textContent = etiquetaUnidad(u); g.appendChild(o);
+      });
+      sel.appendChild(g);
+    });
+  const g2 = document.createElement('optgroup'); g2.label = 'Agregar una unidad';
+  [['NUEVA_PROPIA','+  Agregar unidad propia…'],
+   ['NUEVA_RENTADA','+  Agregar unidad rentada…'],
+   ['OTRA','Despachar sin registrar la unidad…']].forEach(([v,t])=>{
+    const o = document.createElement('option');
+    o.value = v; o.textContent = t; g2.appendChild(o);
+  });
+  sel.appendChild(g2);
+  if(antes) sel.value = antes;
+}
+
 function fijarMeta(id,valor){
   const v=parseFloat(String(valor).replace(',','.'));
-  if(valor===''||isNaN(v)||v<=0){ delete metasPropias[id]; }
-  else { metasPropias[id]=Math.round(v*100)/100; }
-  guardarMetas(); calcularAutorizacion();
+  const u = unidadPorId(id) || {};
+  vehiculos[id] = Object.assign({}, vehiculos[id]||{}, {
+    id:id, placa:u.placa||id, tipo:u.tipo||'PROPIA', linea:u.linea||'',
+    oper:u.oper||'', ruta:u.ruta||'', firma:u.firma||'',
+    seg:u.seg||'', prov:u.prov||'',
+    meta:(valor===''||isNaN(v)||v<=0) ? 0 : Math.round(v*100)/100
+  });
+  guardarVehiculos(); calcularAutorizacion();
   // se redibuja después de que el campo pierde el foco, para no quitarlo mientras el navegador lo usa
   setTimeout(pintarUnidades,0);
   aviso('Meta actualizada para '+id,'ok');
@@ -1172,16 +1679,16 @@ function exportarUnidades(){
   const lista=resumenUnidades();
   const filas=lista.map(x=>({
     'ID':x.u.id,'Placa':x.u.placa,'Tipo':x.u.tipo,'Línea':x.u.linea,
-    'Segmento':x.u.seg,'Proveedor':x.u.prov,
+    'Segmento':x.u.seg,'Proveedor':x.u.prov,'Piloto asignado':x.u.oper||'',
     'Meta km/gal':x.meta||'','Despachos':x.desp,'Km recorridos':x.km,
     'Galones':x.gal,'Rendimiento km/gal':x.rend?Math.round(x.rend*100)/100:'',
     'Desviación':x.desv!=null?Math.round(x.desv*100)/100:'',
     'Galones de más':x.exc?Math.round(x.exc*100)/100:'','Último kilometraje':x.ultKm||''
   }));
   const h=XLSX.utils.json_to_sheet(filas);
-  h['!cols']=[{wch:8},{wch:12},{wch:10},{wch:14},{wch:12},{wch:22},{wch:11},{wch:11},
+  h['!cols']=[{wch:8},{wch:12},{wch:10},{wch:14},{wch:12},{wch:22},{wch:24},{wch:11},{wch:11},
               {wch:14},{wch:10},{wch:18},{wch:12},{wch:14},{wch:17}];
-  h['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:filas.length,c:13}})};
+  h['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:filas.length,c:14}})};
   h['!freeze']={xSplit:0,ySplit:1};
   const libro=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(libro,h,'Unidades');
@@ -1220,6 +1727,8 @@ function verBoleta(id){
     <tr><th>Fecha y hora</th><td>${r.fecha} · ${r.hora}</td></tr>
     <tr><th>ID de vehículo</th><td>${r.vehiculo}</td></tr>
     <tr><th>Galones despachados</th><td>${fmt(r.galones,2)}</td></tr>
+    ${r.centro?`<tr><th>Centro de costo</th><td>${r.centro}</td></tr>`:''}
+    <tr><th>Piloto</th><td>${r.piloto||operadorDe(r.vehiculo)||'—'}</td></tr>
     <tr><th>Kilometraje anterior / actual</th><td>${e.kmA?fmt(e.kmA,0):'—'} / ${fmt(r.km,0)}</td></tr>
     <tr><th>Kilómetros recorridos</th><td>${e.rec?fmt(e.rec,0):'—'}</td></tr>
     <tr><th>Meta de rendimiento</th><td>${e.meta?fmt(e.meta,2)+' km/gal':'Sin definir'}</td></tr>
@@ -1230,7 +1739,10 @@ function verBoleta(id){
     <tr><th>Observaciones</th><td>${r.obs||'—'}</td></tr>
   </table>
   <div class="firmas">
-    ${f(cierre.firma||r.firmaDespacha,'Responsable del turno',cierre.nombre||r.nDespacha)}
+    ${r.particular
+      ? f(r.firmaRecibe,'Quien recibe',r.nRecibe)+f(r.firmaDespacha,'Quien despacha',r.nDespacha)
+      : f(firmaPilotoDe(r.vehiculo),'Piloto',r.piloto||operadorDe(r.vehiculo))
+        +f(cierre.firma||r.firmaDespacha,'Responsable del turno',cierre.nombre||r.nDespacha)}
   </div>
   </body></html>`);
   w.document.close();
@@ -1249,13 +1761,16 @@ function exportarExcel(){
     const cierre=bombaDias[r.fecha]||{};
     return {
     'Fecha':r.fecha,'Hora':r.hora,'Unidad':r.vehiculo,
-    'Combustible':r.combustible,
+    'Combustible':r.combustible,'Piloto':r.piloto||operadorDe(r.vehiculo),'Centro de costo':r.centro||'',
     'Galones despachados':r.galones,'Kilometraje actual':r.km,
     'Kilometraje anterior':e.kmA||'','Km recorridos':e.rec||'',
     'Meta km/gal':e.meta||'','Galones autorizados':rd(e.aut),
     'Rendimiento del tramo':rd(e.rend),'Excedente gal':rd(e.exc),
     'Motivo del excedente':r.motivoExc||'',
-    'Responsable del turno':cierre.nombre||'','Firma del turno':cierre.firma?'Firmado':'Sin firma',
+    'Particular':r.particular?'Sí':'',
+    'Quien recibe':r.nRecibe||'','Firma recibe':r.firmaRecibe?'Firmado':'',
+    'Responsable del turno':r.particular?(r.nDespacha||''):(cierre.nombre||''),
+    'Firma del turno':r.particular?(r.firmaDespacha?'Firmado':''):(cierre.firma?'Firmado':'Sin firma'),
     'Autorizado por':r.autorizado,'Observaciones':r.obs};
   });
   const h1=XLSX.utils.json_to_sheet(filas);
@@ -1315,16 +1830,20 @@ function exportarExcel(){
   aviso(filas.length+' despachos exportados a Excel','ok');
 }
 function exportarCSV(lista){
-  const cab=['Fecha','Hora','Unidad','Combustible',
+  const cab=['Fecha','Hora','Unidad','Combustible','Piloto','Centro de costo',
     'Galones despachados','Kilometraje actual','Kilometraje anterior','Km recorridos','Meta km/gal',
     'Galones autorizados','Rendimiento del tramo','Excedente gal','Motivo del excedente',
-    'Responsable del turno','Firma del turno','Autorizado por','Observaciones'];
+    'Particular','Quien recibe','Firma recibe','Responsable del turno','Firma del turno',
+    'Autorizado por','Observaciones'];
   const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
   const ex=enriquecidos();
   const cuerpo=lista.map(r=>{const e=ex[r.id]||{},c=bombaDias[r.fecha]||{};
-    return [r.fecha,r.hora,r.vehiculo,r.combustible,r.galones,r.km,e.kmA,e.rec,e.meta,
+    return [r.fecha,r.hora,r.vehiculo,r.combustible,r.piloto||operadorDe(r.vehiculo),r.centro||'',r.galones,r.km,e.kmA,e.rec,e.meta,
     e.aut?e.aut.toFixed(2):'',e.rend?e.rend.toFixed(2):'',e.exc?e.exc.toFixed(2):'',r.motivoExc,
-    c.nombre||'',c.firma?'Firmado':'Sin firma',r.autorizado,r.obs].map(esc).join(';');});
+    r.particular?'Sí':'',r.nRecibe||'',r.firmaRecibe?'Firmado':'',
+    r.particular?(r.nDespacha||''):(c.nombre||''),
+    r.particular?(r.firmaDespacha?'Firmado':''):(c.firma?'Firmado':'Sin firma'),
+    r.autorizado,r.obs].map(esc).join(';');});
   descargar('\uFEFF'+[cab.map(esc).join(';')].concat(cuerpo).join('\n'),
     'Despacho_Diesel_Cocales.csv','text/csv;charset=utf-8');
   aviso('Exportado en CSV (ábralo con Excel)','ok');
@@ -1385,29 +1904,21 @@ function calcularBomba(){
 ['bIni','bFin'].forEach(id=>$(id).addEventListener('input',calcularBomba));
 
 cargar();
-cargarMetas();
+cargarVehiculos();
 cargarBombas();
 // Llenar el selector de unidades: primero la flota propia, luego las rentadas
-(function(){
-  const sel=$('vehiculo');
-  [['PROPIA','Flota propia'],['RENTADA','Unidades rentadas']].forEach(([t,titulo])=>{
-    const g=document.createElement('optgroup');g.label=titulo;
-    FLOTA.filter(u=>u.tipo===t).forEach(u=>{
-      const o=document.createElement('option');
-      o.value=u.id;o.textContent=etiquetaUnidad(u);g.appendChild(o);
-    });
-    sel.appendChild(g);
-  });
-  const o=document.createElement('option');o.value='OTRA';o.textContent='Otra unidad…';
-  sel.appendChild(o);
-})();
+llenarSelectorUnidades();
 $('fecha').value=hoyISO();
 $('hora').value=horaAhora();
 const primerDia=hoyISO().slice(0,8)+'01';
 $('fDesde').value=primerDia;$('fHasta').value=hoyISO();
 $('uDesde').value=primerDia;$('uHasta').value=hoyISO();
 $('bFecha').value=hoyISO();
+$('pFecha').value=hoyISO();$('pHora').value=horaAhora();
 iniciarFirma('turno','cTurno','fTurno');
+iniciarFirma('piloto','cPiloto','fPiloto');
+iniciarFirma('vRecibe','cvRecibe','fvRecibe');
+iniciarFirma('vDespacha','cvDespacha','fvDespacha');
 actualizarContador();
 </script>
 </body>
